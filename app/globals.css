@@ -3772,20 +3772,11 @@ header img {
   background: linear-gradient(180deg, transparent 64%, rgba(0, 0, 0, 0.42) 100%);
 }
 
-.how-card__visual--1 {
-  background-image: url("/landing/how-1.optimized.webp");
-}
-
-.how-card__visual--2 {
-  background-image: url("/landing/how-2.optimized.webp");
-}
-
-.how-card__visual--3 {
-  background-image: url("/landing/how-3.optimized.webp");
-}
-
-.how-card__visual--4 {
-  background-image: url("/landing/how-4.optimized.webp");
+.how-card__visual > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .how-card__visual strong {
@@ -3890,6 +3881,7 @@ header img {
 }
 
 .landing-review {
+  position: relative;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 1rem;
@@ -3900,6 +3892,18 @@ header img {
   display: block;
   width: 100%;
   height: auto;
+}
+
+.landing-image-retry {
+  position: absolute;
+  inset: auto 0.75rem 0.75rem;
+  z-index: 3;
+  padding: 0.65rem;
+  border: 1px solid var(--accent-gold);
+  border-radius: 0.5rem;
+  background: #111111;
+  color: var(--accent-gold);
+  font-size: 0.85rem;
 }
 
 .landing-contact {

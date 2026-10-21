@@ -1,5 +1,5 @@
-import Image from "next/image";
 import { ContactForm } from "@/components/site/contact-form";
+import { LandingImage } from "@/components/site/landing-image";
 import { PricingTabs } from "@/components/site/pricing-tabs";
 
 const heroArtwork = {
@@ -114,8 +114,15 @@ export default function HomePage() {
             <div className="how-flow__grid">
               {howSteps.map((step, index) => (
                 <article key={step.title} className="how-card">
-                  <div className={`how-card__visual how-card__visual--${index + 1}`} aria-hidden="true">
-                    <strong>0{index + 1}</strong>
+                  <div className={`how-card__visual how-card__visual--${index + 1}`}>
+                    <LandingImage
+                      src={`/landing/how-${index + 1}.optimized.webp`}
+                      fallbackSrc={`/landing/how-${index + 1}.fallback.jpg`}
+                      alt=""
+                      width={480}
+                      height={270}
+                    />
+                    <strong aria-hidden="true">0{index + 1}</strong>
                   </div>
                   <h3>{step.title}</h3>
                   <p>{step.text}</p>
@@ -142,12 +149,12 @@ export default function HomePage() {
           <div className="landing-reviews">
             {reviews.map((review) => (
               <article key={review.src} className="landing-review">
-                <Image
+                <LandingImage
                   src={review.src}
+                  fallbackSrc={review.src.replace(".optimized.webp", ".fallback.jpg")}
                   alt={review.alt}
-                  width={1100}
-                  height={1100}
-                  sizes="(max-width: 767px) 100vw, 33vw"
+                  width={720}
+                  height={720}
                 />
               </article>
             ))}
