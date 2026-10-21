@@ -3,30 +3,30 @@ import { ContactForm } from "@/components/site/contact-form";
 import { PricingTabs } from "@/components/site/pricing-tabs";
 
 const heroArtwork = {
-  desktop: "/landing/hero-desktop.webp",
-  mobile: "/landing/hero-mobile.webp"
+  desktop: "/landing/hero-desktop.optimized.webp",
+  mobile: "/landing/hero-mobile.optimized.webp"
 } as const;
 
 const storyScenes = [
   {
     text: "Вы пришли с работы, а ребенка уже надо укладывать спать.",
-    desktop: "/landing/story-1-desktop.webp",
-    mobile: "/landing/story-1-mobile.webp"
+    desktop: "/landing/story-1-desktop.optimized.webp",
+    mobile: "/landing/story-1-mobile.optimized.webp"
   },
   {
     text: "Ребенок хочет историю, где он главный герой.",
-    desktop: "/landing/story-2-desktop.webp",
-    mobile: "/landing/story-2-mobile.webp"
+    desktop: "/landing/story-2-desktop.optimized.webp",
+    mobile: "/landing/story-2-mobile.optimized.webp"
   },
   {
     text: "И вы вспоминаете про SkazKIDS...",
-    desktop: "/landing/story-3-desktop.webp",
-    mobile: "/landing/story-3-mobile.webp"
+    desktop: "/landing/story-3-desktop.optimized.webp",
+    mobile: "/landing/story-3-mobile.optimized.webp"
   },
   {
     text: "И одной кнопкой создаете новую серию его личного сериала.",
-    desktop: "/landing/story-4-desktop.webp",
-    mobile: "/landing/story-4-desktop.webp"
+    desktop: "/landing/story-4-desktop.optimized.webp",
+    mobile: "/landing/story-4-mobile.optimized.webp"
   }
 ] as const;
 
@@ -51,15 +51,15 @@ const howSteps = [
 
 const reviews = [
   {
-    src: "/landing/review-1.webp",
+    src: "/landing/review-1.optimized.webp",
     alt: "Отзыв о том, что после работы стало проще укладывать сына"
   },
   {
-    src: "/landing/review-2.webp",
+    src: "/landing/review-2.optimized.webp",
     alt: "Отзыв о персональных историях для дочери"
   },
   {
-    src: "/landing/review-3.webp",
+    src: "/landing/review-3.optimized.webp",
     alt: "Отзыв о живых текстах и вечернем ритуале"
   }
 ] as const;
