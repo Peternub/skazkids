@@ -10,6 +10,14 @@
 - запросы требуют отдельный Bearer-секрет;
 - PostgreSQL и постоянное хранилище отсутствуют.
 
+## Telegram
+
+Если прямой доступ к Telegram API недоступен, задайте на московском VPS
+`TELEGRAM_RELAY_URL=https://80.173.68.144/telegram` и добавьте публичный
+сертификат шлюза в `NODE_EXTRA_CA_CERTS` для приложения и бота.
+Маршрут разрешает только `getMe`, `getUpdates` и `sendMessage`.
+Шлюз принимает токен в заголовке и отключает журналирование этого маршрута.
+
 ## Секреты
 
 `/etc/skazkids-ai-gateway/secrets.env`, владелец `root:skazgateway`, права `0640`:

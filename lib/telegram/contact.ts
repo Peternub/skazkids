@@ -1,4 +1,5 @@
 import "server-only";
+import { getTelegramRequest } from "./api";
 
 type ContactMessage = {
   name: string;
@@ -14,11 +15,10 @@ export async function sendContactMessageToTelegram(data: ContactMessage) {
     throw new Error("TELEGRAM_NOT_CONFIGURED");
   }
 
-  const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+  const { url, headers } = getTelegramRequest(token, "sendMessage");
+  const response = await fetch(url, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
+    headers,
     body: JSON.stringify({
       chat_id: chatId,
       text: [

@@ -1,3 +1,5 @@
+import { getTelegramRequest } from "../../lib/telegram/api";
+
 export type TelegramUpdate = {
   update_id: number;
   message?: {
@@ -14,13 +16,14 @@ export class TelegramClient {
     private readonly fetchImpl: typeof fetch = fetch
   ) {}
 
-  private async call<T>(method: string, body: Record<string, unknown>, attempts = 3): Promise<T> {
+  private async call<T>(method: "getUpdates" | "sendMessage", body: Record<string, unknown>, attempts = 3): Promise<T> {
+    const { url, headers } = getTelegramRequest(this.token, method);
     let lastError: Error | null = null;
     for (let attempt = 1; attempt <= attempts; attempt += 1) {
       try {
-        const response = await this.fetchImpl(`https://api.telegram.org/bot${this.token}/${method}`, {
+        const response = await this.fetchImpl(url, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers,
           body: JSON.stringify(body),
           signal: AbortSignal.timeout(35_000)
         });
