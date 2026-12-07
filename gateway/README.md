@@ -28,4 +28,5 @@ OPENAI_API_KEY=
 ```
 
 Обычная конфигурация хранится отдельно в `/etc/skazkids-ai-gateway/gateway.env`.
+Для генерации серий по обоим тарифам укажите `OPENAI_MODELS=gpt-5.6-terra,gpt-6.2-sol`.
 Полные prompt и response не записываются в журнал.

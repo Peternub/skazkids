@@ -7,6 +7,8 @@
 3. `003_create_auth_tables.sql` — таблицы email-авторизации.
 4. `004_create_analytics_tables.sql` — обезличенные AI-события, snapshots и alert state.
 5. `005_allow_unknown_ai_cost.sql` — честное состояние неизвестной стоимости без подстановки нуля.
+6. `006_recover_stale_generations.sql` — восстановление прерванных генераций.
+7. `007_configure_subscription_models.sql` — обычный и премиум-тарифы с моделями для генерации серий.
 
 Приложение подключается ролью `skazkids_app`. Владельцем объектов остаётся
 `skazkids_owner`. PostgreSQL слушает только `127.0.0.1:5432`.
