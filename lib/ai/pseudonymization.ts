@@ -8,8 +8,9 @@ export type RussianCase = "NOM" | "GEN" | "DAT" | "ACC" | "INS" | "PREP";
 export type NameForms = Record<RussianCase, string>;
 
 const CASES: RussianCase[] = ["NOM", "GEN", "DAT", "ACC", "INS", "PREP"];
-const PLACEHOLDER_PATTERN = /^\{\{(?:CHILD|PERSON_[0-9]+)_(?:NOM|GEN|DAT|ACC|INS|PREP)\}\}$/;
+const PLACEHOLDER_PATTERN = /^\{\{(?:CHILD(?:_FORMAL)?|PERSON_[0-9]+)_(?:NOM|GEN|DAT|ACC|INS|PREP)\}\}$/;
 const LEGACY_PLACEHOLDER_PATTERN = /^\{\{(?:CHILD_NAME|PERSON_[0-9]+)\}\}$/;
+const PASS_RECIPIENT_PATTERN = /((?<![\p{L}\p{N}_])(?:несколько|пару)[ \t]+(?:[а-яё]+(?:ых|их)[ \t]+){0,2}(?:передач|пасов)[ \t]+)\{\{(CHILD(?:_FORMAL)?|PERSON_[0-9]+)_NOM\}\}/giu;
 
 const IRREGULAR_NAMES: Record<string, NameForms> = {
   лев: {
@@ -28,6 +29,14 @@ const IRREGULAR_NAMES: Record<string, NameForms> = {
     INS: "Павлом",
     PREP: "Павле"
   },
+  петр: {
+    NOM: "Пётр",
+    GEN: "Петра",
+    DAT: "Петру",
+    ACC: "Петра",
+    INS: "Петром",
+    PREP: "Петре"
+  },
   илья: {
     NOM: "Илья",
     GEN: "Ильи",
@@ -37,6 +46,14 @@ const IRREGULAR_NAMES: Record<string, NameForms> = {
     PREP: "Илье"
   }
 };
+
+const SHORT_CHILD_NAMES = new Map([
+  ["александр", "Саша"], ["александра", "Саша"], ["алексей", "Лёша"],
+  ["анна", "Аня"], ["дмитрий", "Дима"], ["екатерина", "Катя"],
+  ["елена", "Лена"], ["иван", "Ваня"], ["мария", "Маша"],
+  ["михаил", "Миша"], ["николай", "Коля"], ["ольга", "Оля"],
+  ["петр", "Петя"], ["софия", "Соня"], ["татьяна", "Таня"]
+]);
 
 const MALE_NAMES_ENDING_WITH_A = new Set([
   "данила",
@@ -106,6 +123,10 @@ function forms(nom: string, gen: string, dat: string, acc: string, ins: string, 
   return { NOM: nom, GEN: gen, DAT: dat, ACC: acc, INS: ins, PREP: prep };
 }
 
+function nameKey(name: string) {
+  return name.trim().toLocaleLowerCase("ru-RU").replaceAll("ё", "е");
+}
+
 export function inferRussianNameGender(name: string): PersonGender {
   const normalized = name.trim().toLocaleLowerCase("ru-RU");
   if (MALE_NAMES_ENDING_WITH_A.has(normalized)) return "male";
@@ -117,7 +138,7 @@ export function inferRussianNameGender(name: string): PersonGender {
 export function declineRussianName(name: string, gender: PersonGender): NameForms {
   const original = name.trim();
   const lower = original.toLocaleLowerCase("ru-RU");
-  const irregular = IRREGULAR_NAMES[lower];
+  const irregular = IRREGULAR_NAMES[nameKey(original)];
 
   if (irregular) {
     return Object.fromEntries(
@@ -172,18 +193,16 @@ function escapeRegExp(value: string) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+function wholeValuePattern(value: string) {
+  return `(?<![\\p{L}\\p{N}_])${escapeRegExp(value).replace(/[её]/giu, "[её]")}(?![\\p{L}\\p{N}_])`;
+}
+
 function replaceWholeValue(text: string, value: string, replacement: string) {
-  return text.replace(
-    new RegExp(`(?<![\\p{L}\\p{N}_])${escapeRegExp(value)}(?![\\p{L}\\p{N}_])`, "giu"),
-    replacement
-  );
+  return text.replace(new RegExp(wholeValuePattern(value), "giu"), replacement);
 }
 
 function containsWholeValue(text: string, value: string) {
-  return new RegExp(
-    `(?<![\\p{L}\\p{N}_])${escapeRegExp(value)}(?![\\p{L}\\p{N}_])`,
-    "iu"
-  ).test(text);
+  return new RegExp(wholeValuePattern(value), "iu").test(text);
 }
 
 function relationGender(relation: string): PersonGender | null {
@@ -232,10 +251,29 @@ export class StoryPseudonymizer {
 
   constructor(existingAliases: PrivateAliases = {}) {
     this.aliases = parsePrivateAliases(existingAliases);
+    for (const [placeholder, name] of Object.entries(this.aliases)) {
+      const personPrefix = placeholder.match(/^\{\{(PERSON_[0-9]+)_NOM\}\}$/u)?.[1];
+      if (personPrefix && nameKey(name) === "петр") {
+        this.registerForms(personPrefix, name, "male");
+      }
+    }
   }
 
-  registerChildName(name: string, gender: PersonGender) {
-    this.registerForms("CHILD", name, gender);
+  registerChildName(name: string, gender: PersonGender, otherNames: readonly string[] = []) {
+    const candidate = SHORT_CHILD_NAMES.get(nameKey(name));
+    const existingPersonNames = Object.entries(this.aliases)
+      .filter(([placeholder]) => /^\{\{PERSON_[0-9]+(?:_NOM)?\}\}$/u.test(placeholder))
+      .map(([, original]) => original);
+    const hasNameConflict = candidate && [...otherNames, ...existingPersonNames]
+      .some((otherName) => nameKey(otherName) === nameKey(candidate));
+    const shortName = hasNameConflict ? undefined : candidate;
+    this.registerForms("CHILD", shortName ?? name, gender);
+    if (shortName) {
+      this.registerForms("CHILD_FORMAL", name, gender);
+    } else {
+      for (const caseName of CASES) delete this.aliases[`{{CHILD_FORMAL_${caseName}}}`];
+    }
+    return shortName !== undefined;
   }
 
   scan(text: string | null | undefined) {
@@ -272,9 +310,13 @@ export class StoryPseudonymizer {
   }
 
   restore(text: string) {
+    const correctedText = text.replace(PASS_RECIPIENT_PATTERN, (match, phrase: string, person: string) => {
+      const dative = `{{${person}_DAT}}`;
+      return dative in this.aliases ? `${phrase}${dative}` : match;
+    });
     return Object.entries(this.aliases).reduce(
       (result, [placeholder, original]) => result.replaceAll(placeholder, original),
-      text
+      correctedText
     );
   }
 
@@ -332,9 +374,7 @@ export class StoryPseudonymizer {
   }
 
   private isKnownForm(value: string) {
-    const normalized = value.toLocaleLowerCase("ru-RU");
-    return Object.values(this.aliases).some(
-      (known) => known.toLocaleLowerCase("ru-RU") === normalized
-    );
+    const normalized = nameKey(value);
+    return Object.values(this.aliases).some((known) => nameKey(known) === normalized);
   }
 }

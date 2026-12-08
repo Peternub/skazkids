@@ -12,7 +12,7 @@ import {
 } from "@/lib/ai/story-memory";
 import type { StoryInput } from "@/lib/validators/stories";
 import { buildSeriesPrompt, STORY_INSTRUCTIONS, type ChildProfile } from "@/lib/ai/story-prompt";
-import { normalizeCharacterInput } from "@/lib/ai/character-input";
+import { findNamedRelations, normalizeCharacterInput } from "@/lib/ai/character-input";
 
 export { buildSeriesPrompt } from "@/lib/ai/story-prompt";
 
@@ -77,8 +77,6 @@ export function createGatewayRequestId(storyId: string) {
 
 function preparePseudonymizedInput(params: GenerateStoryParams) {
   const pseudonymizer = new StoryPseudonymizer(params.privateAliases);
-  pseudonymizer.registerChildName(params.child.name, params.child.gender === "girl" ? "female" : "male");
-
   const values = [
     params.child.interests,
     params.child.fears,
@@ -88,13 +86,19 @@ function preparePseudonymizedInput(params: GenerateStoryParams) {
     params.request.additionalCharacters,
     params.request.goal,
     params.request.extraWishes
-  ];
-  values.forEach((value) => pseudonymizer.scan(normalizeCharacterInput(value)));
+  ].map(normalizeCharacterInput);
+  const hasFormalChildName = pseudonymizer.registerChildName(
+    params.child.name,
+    params.child.gender === "girl" ? "female" : "male",
+    values.flatMap(findNamedRelations).map(({ name }) => name)
+  );
+  values.forEach((value) => pseudonymizer.scan(value));
   pseudonymizer.scanMemory(params.seriesMemory);
   const mask = (value: string | null | undefined) => pseudonymizer.mask(normalizeCharacterInput(value));
 
   return {
     pseudonymizer,
+    hasFormalChildName,
     child: {
       ...params.child,
       name: "{{CHILD_NOM}}",
@@ -124,7 +128,8 @@ export async function generateStory(params: GenerateStoryParams): Promise<Genera
     request: prepared.request,
     episodeNumber: params.episodeNumber,
     plannedEpisodes: params.plannedEpisodes,
-    seriesMemory: prepared.seriesMemory
+    seriesMemory: prepared.seriesMemory,
+    hasFormalChildName: prepared.hasFormalChildName
   });
   prepared.pseudonymizer.assertSafeOutbound(prompt);
 

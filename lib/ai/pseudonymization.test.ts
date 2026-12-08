@@ -5,11 +5,13 @@ import {
   type NameForms,
   type PersonGender
 } from "@/lib/ai/pseudonymization";
+import { buildSeriesPrompt } from "@/lib/ai/story-prompt";
 
 const cases: Array<[string, PersonGender, NameForms]> = [
   ["Миша", "male", { NOM: "Миша", GEN: "Миши", DAT: "Мише", ACC: "Мишу", INS: "Мишой", PREP: "Мише" }],
   ["Максим", "male", { NOM: "Максим", GEN: "Максима", DAT: "Максиму", ACC: "Максима", INS: "Максимом", PREP: "Максиме" }],
   ["Лев", "male", { NOM: "Лев", GEN: "Льва", DAT: "Льву", ACC: "Льва", INS: "Львом", PREP: "Льве" }],
+  ["Пётр", "male", { NOM: "Пётр", GEN: "Петра", DAT: "Петру", ACC: "Петра", INS: "Петром", PREP: "Петре" }],
   ["Илья", "male", { NOM: "Илья", GEN: "Ильи", DAT: "Илье", ACC: "Илью", INS: "Ильёй", PREP: "Илье" }],
   ["Никита", "male", { NOM: "Никита", GEN: "Никиты", DAT: "Никите", ACC: "Никиту", INS: "Никитой", PREP: "Никите" }],
   ["Мария", "female", { NOM: "Мария", GEN: "Марии", DAT: "Марии", ACC: "Марию", INS: "Марией", PREP: "Марии" }],
@@ -25,6 +27,53 @@ describe("склонение русских имён", () => {
 });
 
 describe("StoryPseudonymizer", () => {
+  test("отправляет только маркеры полного и короткого имени и восстанавливает нужный падеж", () => {
+    const pseudonymizer = new StoryPseudonymizer({
+      "{{CHILD_NOM}}": "Пётр",
+      "{{CHILD_GEN}}": "Пётра"
+    });
+    const hasFormalChildName = pseudonymizer.registerChildName("Пётр", "male");
+    pseudonymizer.scan("Друг Илья играет с Петей. Друг Пётра ждёт его.");
+
+    const situation = pseudonymizer.mask("Друг Илья играет с Петей. Друг Пётра ждёт его.");
+    expect(situation).toBe("Друг {{PERSON_1_NOM}} играет с {{CHILD_INS}}. Друг {{CHILD_FORMAL_GEN}} ждёт его.");
+
+    const prompt = buildSeriesPrompt({
+      child: { name: "{{CHILD_NOM}}", age: 7, gender: "boy" },
+      request: { childId: "removed", storyMode: "adventure", durationMinutes: 5, situation, setting: "стадион", goal: "закончить игру" },
+      episodeNumber: 2,
+      plannedEpisodes: 8,
+      seriesMemory: { characters: [], facts: [], open_threads: [], episode_summaries: [] },
+      hasFormalChildName
+    });
+    expect(prompt).toContain("Обычное имя главного героя — {{CHILD_NOM}}");
+    expect(prompt).toContain("{{CHILD_FORMAL_GEN}}");
+    expect(prompt).toContain("передач {{CHILD_DAT}}");
+    pseudonymizer.assertSafeOutbound(prompt);
+
+    const restored = new StoryPseudonymizer(pseudonymizer.toJSON());
+    expect(restored.restore("Друг {{CHILD_FORMAL_GEN}} ждал у ворот. {{CHILD_NOM}} сделал несколько точных передач {{PERSON_1_NOM}}. Друг {{PERSON_1_NOM}} улыбнулся.")).toBe(
+      "Друг Петра ждал у ворот. Петя сделал несколько точных передач Илье. Друг Илья улыбнулся."
+    );
+  });
+
+  test("обновляет склонение имени Пётр в словаре уже существующего второстепенного героя", () => {
+    const pseudonymizer = new StoryPseudonymizer({
+      "{{PERSON_1_NOM}}": "Пётр",
+      "{{PERSON_1_GEN}}": "Пётра"
+    });
+
+    expect(pseudonymizer.mask("Позови Петра или Пётра")).toBe("Позови {{PERSON_1_GEN}} или {{PERSON_1_GEN}}");
+    expect(pseudonymizer.restore("Друг {{PERSON_1_GEN}} встретил {{PERSON_1_NOM}}.")).toBe("Друг Петра встретил Пётр.");
+  });
+
+  test("сохраняет разные имена, если короткая форма уже принадлежит другому персонажу", () => {
+    const pseudonymizer = new StoryPseudonymizer();
+    expect(pseudonymizer.registerChildName("Пётр", "male", ["Петя"])).toBe(false);
+    pseudonymizer.scan("друг Петя");
+    expect(pseudonymizer.mask("Пётр встретил Петю.")).toBe("{{CHILD_NOM}} встретил {{PERSON_1_ACC}}.");
+  });
+
   test("маскирует и восстанавливает падежи ребёнка и друзей", () => {
     const pseudonymizer = new StoryPseudonymizer();
     pseudonymizer.registerChildName("Миша", "male");
