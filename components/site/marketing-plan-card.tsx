@@ -79,7 +79,7 @@ export function MarketingPlanCard({ plan }: MarketingPlanCardProps) {
         href={plan.billingPeriod === "once" ? "/auth/sign-up?next=/series/new" : "/auth/sign-up"}
         className={`mt-8 inline-flex items-center justify-center rounded-lg px-5 py-3 text-sm font-medium transition ${styles.button}`}
       >
-        {plan.billingPeriod === "once" ? "Попробовать" : "Выбрать тариф"}
+        Оформить
       </Link>
     </article>
   );

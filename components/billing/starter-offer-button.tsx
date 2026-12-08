@@ -15,7 +15,7 @@ export function StarterOfferButton() {
     <div>
       <form action={action}>
         <button type="submit" disabled={isPending} className="house-primary-button w-full disabled:opacity-60">
-          {isPending ? "Создаём заявку…" : "Оформить за 39 ₽"}
+          {isPending ? "Создаём заявку…" : "Оформить"}
         </button>
       </form>
       {state.error ? <p className="mt-3 text-sm text-red-300">{state.error}</p> : null}
