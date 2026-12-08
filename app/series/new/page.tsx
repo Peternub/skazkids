@@ -5,6 +5,7 @@ import { createSeries } from "@/app/actions/series";
 import { StarterOfferButton } from "@/components/billing/starter-offer-button";
 import { SeriesForm } from "@/components/stories/series-form";
 import { STARTER_OFFER } from "@/lib/config/starter-offer";
+import { CHILD_PROFILE_REQUIRED_NOTICE } from "@/lib/config/children";
 import { SERIES_CREATION_REDIRECT } from "@/lib/billing/series-access";
 import { listChildrenForSelection } from "@/lib/data/children";
 import { getSeriesCreationAccess } from "@/lib/payments/series-access";
@@ -21,6 +22,10 @@ export default async function NewSeriesPage() {
   }
 
   const childrenItems = await listChildrenForSelection(user.id);
+  if (childrenItems.length === 0) {
+    redirect(`/children/new?notice=${CHILD_PROFILE_REQUIRED_NOTICE}`);
+  }
+
   const { starterOfferStatus } = access;
 
   return (
@@ -53,17 +58,13 @@ export default async function NewSeriesPage() {
           </div>
         ) : null}
         <div className="mt-6 sm:mt-8">
-          {childrenItems.length > 0 ? (
-            <SeriesForm
-              action={createSeries}
-              childrenItems={childrenItems}
-              creationKey={randomUUID()}
-              generationKey={randomUUID()}
-              starterOfferReady={starterOfferStatus === "ready"}
-            />
-          ) : (
-            <Link href="/children/new" className="text-[var(--logo-text)]">Сначала добавьте ребенка</Link>
-          )}
+          <SeriesForm
+            action={createSeries}
+            childrenItems={childrenItems}
+            creationKey={randomUUID()}
+            generationKey={randomUUID()}
+            starterOfferReady={starterOfferStatus === "ready"}
+          />
         </div>
       </section>
     </main>

@@ -18,6 +18,7 @@ type ChildActionState = {
 };
 
 export async function createChild(
+  continueToSeries: boolean,
   _prevState: ChildActionState,
   formData: FormData
 ): Promise<ChildActionState> {
@@ -71,7 +72,7 @@ export async function createChild(
 
   revalidatePath("/children");
   revalidatePath("/series/new");
-  redirect("/children");
+  redirect(continueToSeries ? "/series/new" : "/children");
 }
 
 export async function updateChild(

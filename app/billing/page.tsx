@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { SeriesSubscriptionNotice } from "@/components/billing/series-subscription-notice";
 import { HouseSection } from "@/components/dashboard/house-section";
 import { PricingTabs } from "@/components/site/pricing-tabs";
@@ -8,6 +9,7 @@ import {
   type SubscriptionPlanPreview
 } from "@/lib/data/billing";
 import { requireUser } from "@/lib/auth/server";
+import { getSeriesCreationAccess } from "@/lib/payments/series-access";
 
 export const dynamic = "force-dynamic";
 
@@ -48,6 +50,11 @@ type BillingPageProps = {
 export default async function BillingPage({ searchParams }: BillingPageProps) {
   const params = await searchParams;
   const user = await requireUser();
+  const showAccessNotice = params.notice === SERIES_CREATION_NOTICE;
+  if (showAccessNotice && (await getSeriesCreationAccess(user.id)).allowed) {
+    redirect("/series/new");
+  }
+
   const { subscription, storiesUsed } = await getBillingOverview(user.id);
   const plan = getPlan(subscription?.subscription_plans);
   const usedCount = storiesUsed;
@@ -59,7 +66,7 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
       room="study"
       title="Тариф и управление тарифом"
     >
-      {params.notice === SERIES_CREATION_NOTICE ? <SeriesSubscriptionNotice /> : null}
+      {showAccessNotice ? <SeriesSubscriptionNotice /> : null}
       {subscription && plan ? (
         <section className="billing-current-plan" aria-labelledby="current-plan-title">
             <>

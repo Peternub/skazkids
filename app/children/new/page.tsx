@@ -2,22 +2,33 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createChild } from "@/app/actions/children";
 import { ChildForm } from "@/components/children/child-form";
-import { MAX_CHILD_PROFILES } from "@/lib/config/children";
+import { NoticeDialog } from "@/components/ui/notice-dialog";
+import { CHILD_PROFILE_REQUIRED_NOTICE, MAX_CHILD_PROFILES } from "@/lib/config/children";
 import { countChildrenByUser } from "@/lib/data/children";
 import { requireUser } from "@/lib/auth/server";
 
 export const dynamic = "force-dynamic";
 
-export default async function NewChildPage() {
-  const user = await requireUser();
-  const count = await countChildrenByUser(user.id);
+type NewChildPageProps = {
+  searchParams: Promise<{ notice?: string }>;
+};
 
+export default async function NewChildPage({ searchParams }: NewChildPageProps) {
+  const user = await requireUser();
+  const { notice } = await searchParams;
+  const count = await countChildrenByUser(user.id);
+  const continueToSeries = notice === CHILD_PROFILE_REQUIRED_NOTICE;
+
+  if (continueToSeries && count > 0) {
+    redirect("/series/new");
+  }
   if (count >= MAX_CHILD_PROFILES) {
     redirect("/children");
   }
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-3xl flex-col px-4 py-6 sm:px-10 sm:py-10">
+      {continueToSeries ? <NoticeDialog title="Сначала создайте профиль ребёнка" /> : null}
       <Link
         href="/children"
         className="text-sm font-medium text-[var(--logo-text)] transition hover:text-[var(--text-main)]"
@@ -38,7 +49,7 @@ export default async function NewChildPage() {
         </p>
 
         <div className="mt-8">
-          <ChildForm action={createChild} />
+          <ChildForm action={createChild.bind(null, continueToSeries)} />
         </div>
       </section>
     </main>
