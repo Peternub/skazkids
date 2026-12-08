@@ -72,6 +72,8 @@ const FEMALE_SOFT_SIGN_NAMES = new Set([
   "рахиль"
 ]);
 
+const NAMES_WITH_UNSTRESSED_A_AFTER_SIBILANT = new Set(["леша", "маша", "миша", "саша"]);
+
 const SAFE_CAPITALIZED_WORDS = new Set([
   "Автопродолжение",
   "Бабушка",
@@ -138,7 +140,8 @@ export function inferRussianNameGender(name: string): PersonGender {
 export function declineRussianName(name: string, gender: PersonGender): NameForms {
   const original = name.trim();
   const lower = original.toLocaleLowerCase("ru-RU");
-  const irregular = IRREGULAR_NAMES[nameKey(original)];
+  const key = nameKey(original);
+  const irregular = IRREGULAR_NAMES[key];
 
   if (irregular) {
     return Object.fromEntries(
@@ -164,7 +167,8 @@ export function declineRussianName(name: string, gender: PersonGender): NameForm
   if (lower.endsWith("а")) {
     const stem = original.slice(0, -1);
     const genEnding = /[гкхжчшщц]$/iu.test(stem) ? "и" : "ы";
-    return forms(original, `${stem}${genEnding}`, `${stem}е`, `${stem}у`, `${stem}ой`, `${stem}е`);
+    const insEnding = NAMES_WITH_UNSTRESSED_A_AFTER_SIBILANT.has(key) ? "ей" : "ой";
+    return forms(original, `${stem}${genEnding}`, `${stem}е`, `${stem}у`, `${stem}${insEnding}`, `${stem}е`);
   }
 
   if (gender === "female" && lower.endsWith("ь")) {

@@ -8,7 +8,10 @@ import {
 import { buildSeriesPrompt } from "@/lib/ai/story-prompt";
 
 const cases: Array<[string, PersonGender, NameForms]> = [
-  ["Миша", "male", { NOM: "Миша", GEN: "Миши", DAT: "Мише", ACC: "Мишу", INS: "Мишой", PREP: "Мише" }],
+  ["Миша", "male", { NOM: "Миша", GEN: "Миши", DAT: "Мише", ACC: "Мишу", INS: "Мишей", PREP: "Мише" }],
+  ["Маша", "female", { NOM: "Маша", GEN: "Маши", DAT: "Маше", ACC: "Машу", INS: "Машей", PREP: "Маше" }],
+  ["Саша", "male", { NOM: "Саша", GEN: "Саши", DAT: "Саше", ACC: "Сашу", INS: "Сашей", PREP: "Саше" }],
+  ["Лёша", "male", { NOM: "Лёша", GEN: "Лёши", DAT: "Лёше", ACC: "Лёшу", INS: "Лёшей", PREP: "Лёше" }],
   ["Максим", "male", { NOM: "Максим", GEN: "Максима", DAT: "Максиму", ACC: "Максима", INS: "Максимом", PREP: "Максиме" }],
   ["Лев", "male", { NOM: "Лев", GEN: "Льва", DAT: "Льву", ACC: "Льва", INS: "Львом", PREP: "Льве" }],
   ["Пётр", "male", { NOM: "Пётр", GEN: "Петра", DAT: "Петру", ACC: "Петра", INS: "Петром", PREP: "Петре" }],
