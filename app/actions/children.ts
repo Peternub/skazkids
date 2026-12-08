@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { ensureUserProfile } from "@/lib/account/ensure-profile";
-import { MAX_CHILD_PROFILES } from "@/lib/config/children";
+import { FIRST_CHILD_CREATED_NOTICE, MAX_CHILD_PROFILES } from "@/lib/config/children";
 import {
   countChildrenByUser,
   createChildRecord,
@@ -11,6 +11,7 @@ import {
   updateChildRecord
 } from "@/lib/data/children";
 import { requireUser } from "@/lib/auth/server";
+import { getSeriesCreationAccess } from "@/lib/payments/series-access";
 import { childSchema } from "@/lib/validators/children";
 
 type ChildActionState = {
@@ -50,6 +51,17 @@ export async function createChild(
     return { error: `Можно создать не больше ${MAX_CHILD_PROFILES} профилей детей` };
   }
 
+  let nextPath = continueToSeries ? "/series/new" : "/children";
+  if (childrenCount === 0) {
+    try {
+      if (continueToSeries || (await getSeriesCreationAccess(user.id)).allowed) {
+        nextPath = `/series/new?notice=${FIRST_CHILD_CREATED_NOTICE}`;
+      }
+    } catch {
+      console.error("Не удалось проверить доступ к созданию сериала");
+    }
+  }
+
   const result = await createChildRecord(user.id, parsed.data);
 
   if (!result.ok) {
@@ -72,7 +84,7 @@ export async function createChild(
 
   revalidatePath("/children");
   revalidatePath("/series/new");
-  redirect(continueToSeries ? "/series/new" : "/children");
+  redirect(nextPath);
 }
 
 export async function updateChild(

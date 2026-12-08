@@ -4,8 +4,9 @@ import { redirect } from "next/navigation";
 import { createSeries } from "@/app/actions/series";
 import { StarterOfferButton } from "@/components/billing/starter-offer-button";
 import { SeriesForm } from "@/components/stories/series-form";
+import { NoticeDialog } from "@/components/ui/notice-dialog";
 import { STARTER_OFFER } from "@/lib/config/starter-offer";
-import { CHILD_PROFILE_REQUIRED_NOTICE } from "@/lib/config/children";
+import { CHILD_PROFILE_REQUIRED_NOTICE, FIRST_CHILD_CREATED_NOTICE } from "@/lib/config/children";
 import { SERIES_CREATION_REDIRECT } from "@/lib/billing/series-access";
 import { listChildrenForSelection } from "@/lib/data/children";
 import { getSeriesCreationAccess } from "@/lib/payments/series-access";
@@ -13,7 +14,11 @@ import { requireUser } from "@/lib/auth/server";
 
 export const dynamic = "force-dynamic";
 
-export default async function NewSeriesPage() {
+type NewSeriesPageProps = {
+  searchParams: Promise<{ notice?: string }>;
+};
+
+export default async function NewSeriesPage({ searchParams }: NewSeriesPageProps) {
   const user = await requireUser();
   const access = await getSeriesCreationAccess(user.id);
 
@@ -27,9 +32,11 @@ export default async function NewSeriesPage() {
   }
 
   const { starterOfferStatus } = access;
+  const { notice } = await searchParams;
 
   return (
     <main className="mx-auto min-h-screen w-full max-w-4xl px-4 py-6 sm:px-10 sm:py-10">
+      {notice === FIRST_CHILD_CREATED_NOTICE ? <NoticeDialog title="А теперь создадим сериал" /> : null}
       <Link href="/series" className="text-sm font-medium text-[var(--logo-text)]">
         Назад к сериалам
       </Link>
