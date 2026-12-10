@@ -7,6 +7,7 @@ export type ChildRecord = {
   interests: string | null;
   fears: string | null;
   additional_context: string | null;
+  deletion_requested_at: string | null;
   created_at: string;
   updated_at: string;
 };

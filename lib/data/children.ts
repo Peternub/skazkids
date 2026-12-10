@@ -40,6 +40,7 @@ export async function listChildrenByUser(userId: string) {
         interests,
         fears,
         additional_context,
+        deletion_requested_at,
         created_at,
         updated_at
       from public.children
@@ -53,7 +54,9 @@ export async function listChildrenByUser(userId: string) {
 
 export async function listChildrenForSelection(userId: string) {
   const children = await listChildrenByUser(userId);
-  return [...children].sort((left, right) => left.name.localeCompare(right.name, "ru"));
+  return children
+    .filter((child) => !child.deletion_requested_at)
+    .sort((left, right) => left.name.localeCompare(right.name, "ru"));
 }
 
 export async function findChildByUser(userId: string, childId: string) {
@@ -68,10 +71,11 @@ export async function findChildByUser(userId: string, childId: string) {
         interests,
         fears,
         additional_context,
+        deletion_requested_at,
         created_at,
         updated_at
       from public.children
-      where id = $1 and user_id = $2
+      where id = $1 and user_id = $2 and deletion_requested_at is null
       limit 1
     `,
     [childId, userId]
@@ -114,7 +118,7 @@ export async function updateChildRecord(
   input: ChildInput
 ) {
   try {
-    await queryDatabase(
+    const result = await queryDatabase(
       `
         update public.children
         set
@@ -124,7 +128,7 @@ export async function updateChildRecord(
           interests = $6,
           fears = $7,
           additional_context = $8
-        where id = $1 and user_id = $2
+        where id = $1 and user_id = $2 and deletion_requested_at is null
       `,
       [
         childId,
@@ -137,15 +141,21 @@ export async function updateChildRecord(
         input.additional_context
       ]
     );
+    if (result.rowCount !== 1) return { ok: false, reason: "unknown" } as const;
     return { ok: true } as const;
   } catch (error) {
     return mapPostgresMutationError(error);
   }
 }
 
-export async function deleteChildRecord(userId: string, childId: string) {
-  await queryDatabase(
-    "delete from public.children where id = $1 and user_id = $2",
+export async function requestChildDeletion(userId: string, childId: string) {
+  const result = await queryDatabase(
+    `
+      update public.children
+      set deletion_requested_at = coalesce(deletion_requested_at, now())
+      where id = $1 and user_id = $2
+    `,
     [childId, userId]
   );
+  return result.rowCount === 1;
 }

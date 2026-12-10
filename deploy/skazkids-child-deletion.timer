@@ -1,0 +1,10 @@
+[Unit]
+Description=Расписание удаления профилей детей SkazKIDS
+
+[Timer]
+OnCalendar=*-*-* *:00/15:00 UTC
+Persistent=true
+Unit=skazkids-child-deletion.service
+
+[Install]
+WantedBy=timers.target

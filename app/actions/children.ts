@@ -2,12 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { z } from "zod";
 import { ensureUserProfile } from "@/lib/account/ensure-profile";
-import { FIRST_CHILD_CREATED_NOTICE, MAX_CHILD_PROFILES } from "@/lib/config/children";
+import { CHILD_DELETION_REQUESTED_NOTICE, FIRST_CHILD_CREATED_NOTICE, MAX_CHILD_PROFILES } from "@/lib/config/children";
 import {
   countChildrenByUser,
   createChildRecord,
-  deleteChildRecord,
+  requestChildDeletion,
   updateChildRecord
 } from "@/lib/data/children";
 import { requireUser } from "@/lib/auth/server";
@@ -136,16 +137,27 @@ export async function updateChild(
   redirect("/children");
 }
 
-export async function deleteChild(formData: FormData) {
+export async function submitChildDeletion(
+  _prevState: ChildActionState,
+  formData: FormData
+): Promise<ChildActionState> {
   const user = await requireUser();
-  const childId = formData.get("childId");
+  const childId = z.string().uuid().safeParse(formData.get("childId"));
 
-  if (typeof childId !== "string" || !childId) {
-    return;
+  if (!childId.success) {
+    return { error: "Профиль ребёнка не найден" };
   }
 
-  await deleteChildRecord(user.id, childId);
+  try {
+    if (!(await requestChildDeletion(user.id, childId.data))) {
+      return { error: "Профиль ребёнка не найден" };
+    }
+  } catch {
+    return { error: "Не удалось принять заявку. Попробуйте ещё раз." };
+  }
 
   revalidatePath("/children");
+  revalidatePath(`/children/${childId.data}`);
   revalidatePath("/series/new");
+  redirect(`/children?notice=${CHILD_DELETION_REQUESTED_NOTICE}`);
 }

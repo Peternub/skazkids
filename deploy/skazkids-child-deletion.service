@@ -1,0 +1,15 @@
+[Unit]
+Description=Удаление профилей детей по заявкам SkazKIDS
+After=postgresql.service
+Requires=postgresql.service
+
+[Service]
+Type=oneshot
+User=postgres
+Group=postgres
+Environment="PGOPTIONS=-c statement_timeout=60s"
+ExecStart=/usr/bin/psql --dbname=skazkids --no-psqlrc --set=ON_ERROR_STOP=1 --command "set role skazkids_owner; delete from public.children where deletion_requested_at is not null"
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true

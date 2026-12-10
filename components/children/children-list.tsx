@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { deleteChild } from "@/app/actions/children";
+import { ChildDeletionButton } from "@/components/children/child-deletion-button";
 import { MAX_CHILD_PROFILES } from "@/lib/config/children";
 import type { ChildRecord } from "@/lib/types/database";
 
@@ -93,24 +93,16 @@ export function ChildrenList({ childrenItems }: ChildrenListProps) {
               ) : null}
             </dl>
 
-            <div className="family-profile__actions">
-              <Link
-                href={`/children/${child.id}`}
-                className="house-primary-button"
-              >
-                Открыть профиль
-              </Link>
-
-              <form action={deleteChild}>
-                <input type="hidden" name="childId" value={child.id} />
-                <button
-                  type="submit"
-                  className="family-profile__delete"
-                >
-                  Удалить
-                </button>
-              </form>
-            </div>
+            {child.deletion_requested_at ? (
+              <p className="mt-4 text-sm font-medium">Удаление запланировано</p>
+            ) : (
+              <div className="family-profile__actions">
+                <Link href={`/children/${child.id}`} className="house-primary-button">
+                  Открыть профиль
+                </Link>
+                <ChildDeletionButton childId={child.id} />
+              </div>
+            )}
           </div>
         </article>
       ))}

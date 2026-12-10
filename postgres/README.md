@@ -10,11 +10,21 @@
 6. `006_recover_stale_generations.sql` — восстановление прерванных генераций.
 7. `007_configure_subscription_models.sql` — обычный и премиум-тарифы с моделями для генерации серий.
 8. `008_expand_child_age_range.sql` — допустимый возраст профиля от 1 до 99 лет, как в форме.
+9. `009_request_child_deletion.sql` — отметка о заявке на удаление профиля.
 
 Приложение подключается ролью `skazkids_app`. Владельцем объектов остаётся
 `skazkids_owner`. PostgreSQL слушает только `127.0.0.1:5432`.
 
 Пользовательские данные и авторизация хранятся в этой базе на VPS.
+
+## Удаление профилей
+
+После девятой миграции установите в `/etc/systemd/system` файлы
+`deploy/skazkids-child-deletion.service` и `deploy/skazkids-child-deletion.timer`.
+Затем выполните `sudo systemctl daemon-reload` и
+`sudo systemctl enable --now skazkids-child-deletion.timer`. Таймер обрабатывает
+подтверждённые заявки каждые 15 минут. PostgreSQL каскадно удаляет связанные
+с профилем сериалы и серии. Резервные копии удаляются по штатному графику ротации.
 
 ## Персональный безлимит
 
