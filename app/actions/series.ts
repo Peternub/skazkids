@@ -40,8 +40,7 @@ function buildSeriesPremise(input: z.infer<typeof seriesSchema>) {
     `Основная идея: ${input.premise}`,
     input.setting ? `Мир и места: ${input.setting}` : null,
     input.mainCharacters ? `Постоянные герои: ${input.mainCharacters}` : null,
-    input.additionalWishes ? `Дополнительные пожелания: ${input.additionalWishes}` : null,
-    "Формат: каждая новая серия создается одной кнопкой, продолжает общий сюжет, мягко закрывает вечер и оставляет спокойный повод вернуться завтра."
+    input.additionalWishes ? `Дополнительные пожелания: ${input.additionalWishes}` : null
   ]
     .filter(Boolean)
     .join("\n");

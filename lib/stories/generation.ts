@@ -26,31 +26,28 @@ export type GenerationInput = z.infer<typeof generationInputSchema>;
 function buildStoryRequest(input: {
   childId: string;
   episodeNumber: number;
+  plannedEpisodes: number;
   generationInput: GenerationInput;
   seriesTitle: string;
   seriesPremise: string;
 }): StoryInput {
-  const addition = input.generationInput.situation;
-  const episodeContext = input.episodeNumber === 1
-    ? "Это первая серия: покажи мир через действие; введи только нужных для текущей сцены героев; остальных оставь для следующих серий."
-    : `Это серия ${input.episodeNumber}: продолжи сюжет по памяти сериала с учётом сегодняшних пожеланий; нового героя представь только при его первом появлении.`;
+  const isFinale = input.episodeNumber >= input.plannedEpisodes;
+  const premise = stripSeriesEpisodePlan(input.seriesPremise).replace(
+    /\r?\nФормат: каждая новая серия создается одной кнопкой, продолжает общий сюжет, мягко закрывает вечер и оставляет спокойный повод вернуться завтра\.$/u,
+    ""
+  );
 
   return {
     childId: input.childId,
     storyMode: "adventure",
     durationMinutes: 5,
-    situation: addition || "автоматическое спокойное продолжение сериала",
+    situation: input.generationInput.situation || "отдельное пожелание родителя не указано",
     setting: `мир сериала «${input.seriesTitle}»`,
-    goal: "спокойно завершить сегодняшний сюжет и оставить мягкий повод вернуться завтра",
+    goal: isFinale
+      ? "показать итог всего сериала и завершить его спокойной сценой"
+      : "завершить сегодняшнее событие и показать результат, который ведёт к следующей серии",
     additionalCharacters: undefined,
-    extraWishes: [
-      `ПАСПОРТ СЕРИАЛА «${input.seriesTitle}»:`,
-      stripSeriesEpisodePlan(input.seriesPremise),
-      episodeContext,
-      addition ? `Событие от родителя: ${addition}` : null
-    ]
-      .filter(Boolean)
-      .join("\n\n")
+    extraWishes: `ПАСПОРТ СЕРИАЛА «${input.seriesTitle}»:\n\n${premise}`
   };
 }
 
@@ -97,6 +94,7 @@ export async function processStoryGeneration(userId: string, storyId: string) {
     const request = buildStoryRequest({
       childId: child.id,
       episodeNumber: story.episode_number,
+      plannedEpisodes: series.planned_episodes,
       generationInput,
       seriesTitle: series.title,
       seriesPremise: series.premise
