@@ -1,11 +1,13 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
+import { parseSetCookieHeader } from "better-auth/cookies";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getLocalAuthEnv, isAuthEmailEnabled, isAuthEnabled } from "@/lib/auth/config";
 import {
   accountDetailsSchema,
+  emailCodeSchema,
   passwordResetRequestSchema,
   signInSchema,
   signUpSchema,
@@ -21,10 +23,18 @@ const AUTH_DISABLED_MESSAGE =
   "Регистрация и вход временно закрыты до подключения защищённого HTTPS-соединения.";
 const AUTH_EMAIL_UNAVAILABLE = "Почта временно недоступна. Попробуйте ещё раз позже.";
 const AUTH_RATE_LIMITED = "Слишком много попыток. Подождите несколько минут и попробуйте снова.";
-const PASSWORD_CODE_EMAIL_COOKIE = "skazkids-code-email";
+const CODE_EMAIL_COOKIE = "skazkids-code-email";
+const PASSWORD_CODE_PATH = "/auth/update-password";
+const LOGIN_CODE_PATH = "/auth/login/code";
+const INVALID_CODE_MESSAGE = "Код неверен или истёк. Проверьте код или запросите новый.";
 
 async function postAuth(
-  path: "/sign-up/email" | "/email-otp/request-password-reset" | "/email-otp/reset-password",
+  path:
+    | "/sign-up/email"
+    | "/email-otp/request-password-reset"
+    | "/email-otp/reset-password"
+    | "/email-otp/send-verification-otp"
+    | "/sign-in/email-otp",
   body: Record<string, string>
 ) {
   const { localAuth } = await import("@/lib/auth/local");
@@ -45,18 +55,22 @@ async function sendPasswordCode(email: string) {
   if (result.status === 429) return { error: AUTH_RATE_LIMITED };
   if (!result.ok) return { error: AUTH_EMAIL_UNAVAILABLE };
 
-  (await cookies()).set(PASSWORD_CODE_EMAIL_COOKIE, email, {
+  await rememberCodeEmail(email, PASSWORD_CODE_PATH);
+  redirect(PASSWORD_CODE_PATH);
+}
+
+async function rememberCodeEmail(email: string, path: string) {
+  (await cookies()).set(CODE_EMAIL_COOKIE, email, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.BETTER_AUTH_URL?.startsWith("https://"),
     maxAge: 600,
-    path: "/auth/update-password"
+    path
   });
-  redirect("/auth/update-password");
 }
 
-export async function getPasswordCodeEmail() {
-  return (await cookies()).get(PASSWORD_CODE_EMAIL_COOKIE)?.value ?? "";
+export async function getCodeEmail() {
+  return (await cookies()).get(CODE_EMAIL_COOKIE)?.value ?? "";
 }
 
 export async function signIn(
@@ -94,6 +108,61 @@ export async function signIn(
     return { error: "Неверный email или пароль." };
   }
 
+  redirect("/dashboard");
+}
+
+export async function requestSignInCode(
+  _prevState: AuthActionState,
+  formData: FormData
+): Promise<AuthActionState> {
+  const parsed = passwordResetRequestSchema.safeParse({ email: formData.get("email") });
+  if (!parsed.success) return { error: "Введите корректный email." };
+  if (!isAuthEnabled()) return { error: AUTH_DISABLED_MESSAGE };
+  if (!isAuthEmailEnabled()) return { error: AUTH_EMAIL_UNAVAILABLE };
+
+  const result = await postAuth("/email-otp/send-verification-otp", {
+    email: parsed.data.email,
+    type: "sign-in"
+  });
+  if (result.status === 429) return { error: AUTH_RATE_LIMITED };
+  if (!result.ok) return { error: AUTH_EMAIL_UNAVAILABLE };
+
+  await rememberCodeEmail(parsed.data.email, LOGIN_CODE_PATH);
+  redirect(`${LOGIN_CODE_PATH}?sent=1`);
+}
+
+export async function signInWithCode(
+  _prevState: AuthActionState,
+  formData: FormData
+): Promise<AuthActionState> {
+  const parsed = emailCodeSchema.safeParse({ email: formData.get("email"), code: formData.get("code") });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? INVALID_CODE_MESSAGE };
+  if (!isAuthEnabled()) return { error: AUTH_DISABLED_MESSAGE };
+  if (!isAuthEmailEnabled()) return { error: AUTH_EMAIL_UNAVAILABLE };
+
+  const result = await postAuth("/sign-in/email-otp", {
+    email: parsed.data.email,
+    otp: parsed.data.code
+  });
+  if (result.status === 429) return { error: AUTH_RATE_LIMITED };
+  if (result.status >= 500) return { error: AUTH_EMAIL_UNAVAILABLE };
+  if (!result.ok) return { error: INVALID_CODE_MESSAGE };
+
+  const sessionHeaders = result.headers.get("set-cookie");
+  if (!sessionHeaders) return { error: "Не удалось открыть кабинет. Запросите новый код." };
+  const browserCookies = await cookies();
+  for (const [name, cookie] of parseSetCookieHeader(sessionHeaders)) {
+    browserCookies.set(name, cookie.value, {
+      maxAge: cookie["max-age"],
+      expires: cookie.expires,
+      domain: cookie.domain,
+      path: cookie.path,
+      secure: cookie.secure,
+      httpOnly: cookie.httponly,
+      sameSite: cookie.samesite
+    });
+  }
+  browserCookies.delete({ name: CODE_EMAIL_COOKIE, path: LOGIN_CODE_PATH });
   redirect("/dashboard");
 }
 
@@ -143,9 +212,9 @@ export async function updatePassword(
   });
   if (result.status === 429) return { error: AUTH_RATE_LIMITED };
   if (result.status >= 500) return { error: AUTH_EMAIL_UNAVAILABLE };
-  if (!result.ok) return { error: "Код неверен или истёк. Проверьте код или запросите новый." };
+  if (!result.ok) return { error: INVALID_CODE_MESSAGE };
 
-  (await cookies()).delete({ name: PASSWORD_CODE_EMAIL_COOKIE, path: "/auth/update-password" });
+  (await cookies()).delete({ name: CODE_EMAIL_COOKIE, path: PASSWORD_CODE_PATH });
   redirect("/auth/login?password=confirmed");
 }
 

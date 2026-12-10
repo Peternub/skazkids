@@ -8,7 +8,7 @@ const emailConfig = z.object({
   sender: z.string().email()
 });
 
-export async function sendAuthCode(recipient: string, code: string) {
+export async function sendAuthCode(recipient: string, code: string, purpose: "login" | "password") {
   const config = emailConfig.safeParse({
     smtpUrl: process.env.AUTH_SMTP_URL,
     sender: process.env.AUTH_EMAIL_FROM
@@ -31,12 +31,13 @@ export async function sendAuthCode(recipient: string, code: string) {
     socketTimeout: 10_000
   });
 
+  const action = purpose === "login" ? "входа в аккаунт" : "подтверждения почты и установки пароля";
   try {
     await transporter.sendMail({
       from: { name: "SkazKIDS", address: config.data.sender },
       to: recipient,
-      subject: "Код подтверждения SkazKIDS",
-      text: `Ваш код подтверждения: ${code}. Он действует 10 минут. Если вы не запрашивали код, просто пропустите это письмо.`
+      subject: purpose === "login" ? "Код для входа в SkazKIDS" : "Код подтверждения SkazKIDS",
+      text: `Ваш код для ${action}: ${code}. Он действует 10 минут. Если вы не запрашивали код, просто пропустите это письмо.`
     });
   } catch {
     console.error("SMTP не принял письмо SkazKIDS");

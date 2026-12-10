@@ -25,10 +25,12 @@ export const accountDetailsSchema = passwordResetRequestSchema.extend({
 
 export const signUpSchema = accountDetailsSchema.extend({ password: passwordSchema });
 
-export const updatePasswordSchema = z
-  .object({
-    email: emailSchema,
-    code: z.string().trim().regex(/^\d{6}$/u, "Введите шесть цифр из письма"),
+export const emailCodeSchema = passwordResetRequestSchema.extend({
+  code: z.string().trim().regex(/^\d{6}$/u, "Введите шесть цифр из письма")
+});
+
+export const updatePasswordSchema = emailCodeSchema
+  .extend({
     password: passwordSchema,
     passwordConfirm: passwordSchema
   })

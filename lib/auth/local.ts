@@ -1,5 +1,6 @@
 import { Pool } from "pg";
 import { betterAuth } from "better-auth";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { emailOTP } from "better-auth/plugins/email-otp";
 import { getLocalAuthEnv, isAuthEmailEnabled } from "@/lib/auth/config";
@@ -46,8 +47,6 @@ export const auth = betterAuth({
   disabledPaths: emailEnabled ? [
     "/send-verification-email",
     "/verify-email",
-    "/sign-in/email-otp",
-    "/email-otp/send-verification-otp",
     "/email-otp/check-verification-otp",
     "/email-otp/verify-email",
     "/forget-password/email-otp"
@@ -56,8 +55,26 @@ export const auth = betterAuth({
     enabled: true,
     customRules: {
       "/sign-up/email": { window: 300, max: 8 },
+      "/email-otp/send-verification-otp": { window: 300, max: 5 },
       "/email-otp/request-password-reset": { window: 300, max: 5 }
     }
+  },
+  hooks: {
+    before: createAuthMiddleware(async (ctx) => {
+      const sending = ctx.path === "/email-otp/send-verification-otp";
+      if (!emailEnabled || (!sending && ctx.path !== "/sign-in/email-otp")) return;
+      if (sending && ctx.body?.type !== "sign-in") throw new APIError("BAD_REQUEST");
+
+      const email = ctx.body?.email;
+      const account = typeof email === "string"
+        ? await ctx.context.internalAdapter.findUserByEmail(email.toLowerCase())
+        : null;
+      if (account?.user.emailVerified) return;
+
+      // Первый код должен установить пароль и подтвердить владение почтой.
+      if (sending) return ctx.json({ success: true });
+      throw new APIError("BAD_REQUEST", { message: "INVALID_OTP" });
+    })
   },
   databaseHooks: {
     user: {
@@ -88,10 +105,11 @@ export const auth = betterAuth({
     ...(emailEnabled ? [emailOTP({
       expiresIn: 600,
       allowedAttempts: 3,
+      disableSignUp: true,
       storeOTP: "encrypted",
       resendStrategy: "reuse",
-      async sendVerificationOTP({ email, otp }) {
-        await sendAuthCode(email, otp);
+      async sendVerificationOTP({ email, otp, type }) {
+        await sendAuthCode(email, otp, type === "sign-in" ? "login" : "password");
       }
     })] : []),
     nextCookies()

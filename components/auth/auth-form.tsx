@@ -25,6 +25,7 @@ type AuthFormProps = {
   initialError?: string;
   initialSuccess?: string;
   recoveryHref?: string;
+  codeSignInHref?: string;
 };
 
 const inputClassName =
@@ -42,7 +43,8 @@ export function AuthForm({
   showPassword = true,
   initialError,
   initialSuccess,
-  recoveryHref
+  recoveryHref,
+  codeSignInHref
 }: AuthFormProps) {
   const [state, formAction, isPending] = useActionState(action, {
     error: initialError,
@@ -150,6 +152,12 @@ export function AuthForm({
           {isPending ? "Подождите..." : submitLabel}
         </button>
       </form>
+
+      {codeSignInHref ? (
+        <Link href={codeSignInHref} className="mt-6 inline-flex font-medium text-[var(--logo-text)] underline">
+          Войти по коду из письма
+        </Link>
+      ) : null}
 
       <p className="mt-8 text-base text-[var(--text-soft)]">
         {alternateText}{" "}

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { SignOutButton } from "@/components/auth/sign-out-button";
+import { isAuthEmailEnabled } from "@/lib/auth/config";
 import { requireUser } from "@/lib/auth/server";
 
 export const dynamic = "force-dynamic";
@@ -14,6 +15,11 @@ export default async function DashboardPage() {
         <h1>Ваша комната SkazKIDS</h1>
         <span>Выберите раздел, к которому хотите перейти</span>
         <SignOutButton className="dashboard-signout" />
+        {isAuthEmailEnabled() ? (
+          <Link href="/auth/forgot-password?change=1" className="mt-3 inline-flex text-sm font-medium text-[var(--logo-text)] underline">
+            Сменить пароль
+          </Link>
+        ) : null}
       </header>
 
       <section className="dashboard-room" aria-label="Разделы личного кабинета">
