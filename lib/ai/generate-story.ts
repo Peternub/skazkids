@@ -129,9 +129,9 @@ export async function generateStory(params: GenerateStoryParams): Promise<Genera
     episodeNumber: params.episodeNumber,
     plannedEpisodes: params.plannedEpisodes,
     seriesMemory: prepared.seriesMemory,
-    hasFormalChildName: prepared.hasFormalChildName
+    hasFormalChildName: prepared.hasFormalChildName,
+    assertSafeInput: (input) => prepared.pseudonymizer.assertSafeOutbound(input)
   });
-  prepared.pseudonymizer.assertSafeOutbound(prompt);
 
   const generated = await getAiProvider().generateEpisode({
     requestId: params.requestId,

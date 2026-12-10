@@ -19,8 +19,30 @@ export function buildSeriesPrompt(params: {
   plannedEpisodes: number;
   seriesMemory: SeriesMemory;
   hasFormalChildName?: boolean;
+  assertSafeInput?: (input: string) => void;
 }) {
   const { child, request, episodeNumber, plannedEpisodes, seriesMemory } = params;
+  const storyInput = [
+    "ОБЕЗЛИЧЕННЫЙ ПРОФИЛЬ:",
+    "Главный герой: {{CHILD_NOM}}",
+    `Возраст: ${child.age}`,
+    `Пол: ${child.gender === "girl" ? "female" : "male"}`,
+    `Интересы: ${child.interests || "не указаны"}`,
+    `Что важно учитывать: ${child.fears || "не указано"}`,
+    `Близкие и питомцы: ${child.additional_context || "не указаны"}`,
+    "",
+    "СЕГОДНЯШНЯЯ СЕРИЯ:",
+    `Событие: ${request.situation}`,
+    `Место: ${request.setting}`,
+    `Персонажи: ${request.additionalCharacters || "из профиля, паспорта и памяти сериала"}`,
+    `Изменение к финалу: ${request.goal}`,
+    `Паспорт и пожелания: ${request.extraWishes || "нет"}`,
+    "",
+    "ПАМЯТЬ СЕРИАЛА:",
+    JSON.stringify(seriesMemory)
+  ].join("\n");
+  params.assertSafeInput?.(storyInput);
+
   return [
     "Напиши вечернюю серию на русском языке с учётом указанного возраста ребёнка.",
     `Это серия ${episodeNumber} из ${plannedEpisodes}.`,
@@ -80,23 +102,7 @@ export function buildSeriesPrompt(params: {
     "В memory.characters держи отдельную строку для каждого известного героя, включая двух безымянных бабушек. Формат строки: роль=...; имя=<плейсхолдер NOM или не указано>; обращение=...; первая_серия=<номер, ещё не появлялся или не указано>; представлен=<да или нет>. Если передан постоянный ID героя, используй его для сопоставления и сохрани в той же строке как id=.... Бери ID только из входных данных.",
     "Ставь «представлен=да» после фактического знакомства и сохраняй эту отметку и известный номер первой серии, даже когда герой отсутствует. Уже знакомого героя повторно не представляй. Для старой памяти без отметок опирайся на конкретные описания сцен. Если номер прежнего появления неизвестен, запиши «не указано». Исправляй ошибочные обращения по текущим правилам, сохраняя личности и события.",
     "",
-    "ОБЕЗЛИЧЕННЫЙ ПРОФИЛЬ:",
-    "Главный герой: {{CHILD_NOM}}",
-    `Возраст: ${child.age}`,
-    `Пол: ${child.gender === "girl" ? "female" : "male"}`,
-    `Интересы: ${child.interests || "не указаны"}`,
-    `Что важно учитывать: ${child.fears || "не указано"}`,
-    `Близкие и питомцы: ${child.additional_context || "не указаны"}`,
-    "",
-    "СЕГОДНЯШНЯЯ СЕРИЯ:",
-    `Событие: ${request.situation}`,
-    `Место: ${request.setting}`,
-    `Персонажи: ${request.additionalCharacters || "из профиля, паспорта и памяти сериала"}`,
-    `Изменение к финалу: ${request.goal}`,
-    `Паспорт и пожелания: ${request.extraWishes || "нет"}`,
-    "",
-    "ПАМЯТЬ СЕРИАЛА:",
-    JSON.stringify(seriesMemory),
+    storyInput,
     "",
     "ФОРМАТ ОТВЕТА И ОБНОВЛЕНИЕ ПАМЯТИ",
     "Верни один JSON-объект без Markdown с полями title (до 160 символов), text, summary (до 500 символов) и memory. В summary кратко отрази цель на сегодня, действие героя и результат. В memory сохраняй четыре массива строк. Соблюдай переданную JSON-схему.",
