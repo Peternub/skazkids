@@ -7,11 +7,12 @@ type LoginPageProps = {
   searchParams: Promise<{
     error?: string;
     reason?: string;
+    password?: string;
   }>;
 };
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
-  const { error, reason } = await searchParams;
+  const { error, reason, password } = await searchParams;
   const initialError =
     error === "callback"
       ? `Не удалось подтвердить ссылку${reason ? `: ${reason}` : "."}`
@@ -28,6 +29,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         alternateLabel="Создать аккаунт"
         alternateText="Еще нет аккаунта?"
         initialError={initialError}
+        initialSuccess={password === "confirmed" ? "Email подтверждён. Войдите с новым паролем." : undefined}
         recoveryHref="/auth/forgot-password"
       />
     </main>

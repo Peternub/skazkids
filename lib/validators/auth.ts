@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const emailSchema = z.string().email("Введите корректный email");
+const emailSchema = z.string().trim().toLowerCase().email("Введите корректный email");
 const passwordSchema = z
   .string()
   .min(8, "Пароль должен содержать минимум 8 символов")
@@ -16,17 +16,19 @@ export const signInSchema = z.object({
   password: passwordSchema
 });
 
-export const signUpSchema = signInSchema.extend({
+export const passwordResetRequestSchema = z.object({ email: emailSchema });
+
+export const accountDetailsSchema = passwordResetRequestSchema.extend({
   firstName: nameSchema,
   lastName: nameSchema
 });
 
-export const passwordResetRequestSchema = z.object({
-  email: emailSchema
-});
+export const signUpSchema = accountDetailsSchema.extend({ password: passwordSchema });
 
 export const updatePasswordSchema = z
   .object({
+    email: emailSchema,
+    code: z.string().trim().regex(/^\d{6}$/u, "Введите шесть цифр из письма"),
     password: passwordSchema,
     passwordConfirm: passwordSchema
   })

@@ -23,6 +23,10 @@ export function isAuthEnabled() {
   return parseAuthEnabled(process.env.AUTH_ENABLED);
 }
 
+export function isAuthEmailEnabled() {
+  return process.env.AUTH_EMAIL_ENABLED === "true";
+}
+
 export function parseLocalAuthEnv(source: Record<string, string | undefined>) {
   const result = localAuthEnvSchema.safeParse(source);
 

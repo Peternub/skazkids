@@ -21,7 +21,9 @@ type AuthFormProps = {
   alternateLabel: string;
   alternateText: string;
   showNameFields?: boolean;
+  showPassword?: boolean;
   initialError?: string;
+  initialSuccess?: string;
   recoveryHref?: string;
 };
 
@@ -37,11 +39,14 @@ export function AuthForm({
   alternateLabel,
   alternateText,
   showNameFields = false,
+  showPassword = true,
   initialError,
+  initialSuccess,
   recoveryHref
 }: AuthFormProps) {
   const [state, formAction, isPending] = useActionState(action, {
-    error: initialError
+    error: initialError,
+    success: initialSuccess
   });
 
   return (
@@ -95,6 +100,7 @@ export function AuthForm({
             className={inputClassName}
             type="email"
             name="email"
+            autoComplete="email"
             required
           />
         </label>
@@ -107,18 +113,21 @@ export function AuthForm({
           </div>
         ) : null}
 
-        <label className="block">
-          <span className="mb-3 block text-base font-medium text-[var(--text-main)]">
-            Пароль
-          </span>
-          <input
-            className={inputClassName}
-            type="password"
-            name="password"
-            required
-            minLength={8}
-          />
-        </label>
+        {showPassword ? (
+          <label className="block">
+            <span className="mb-3 block text-base font-medium text-[var(--text-main)]">
+              Пароль
+            </span>
+            <input
+              className={inputClassName}
+              type="password"
+              name="password"
+              autoComplete={showNameFields ? "new-password" : "current-password"}
+              required
+              minLength={8}
+            />
+          </label>
+        ) : null}
 
         {state.error ? (
           <p className="rounded-lg border border-red-400/20 bg-red-500/10 px-4 py-3 text-sm text-red-200">
