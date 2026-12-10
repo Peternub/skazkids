@@ -36,8 +36,11 @@ export async function createSeriesEpisode(
 
   let storyId: string;
   try {
+    const situation = formData.get("situation");
     storyId = await reserveSeriesEpisode({
-      generationInput: { situation: parsed.data.situation },
+      generationInput: typeof situation === "string" && situation.trim()
+        ? { situation: parsed.data.situation }
+        : {},
       generationKey: generationKey.data,
       seriesId,
       userId: user.id
