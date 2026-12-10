@@ -17,11 +17,12 @@ export async function sendAuthCode(recipient: string, code: string, purpose: "lo
 
   const url = new URL(config.data.smtpUrl);
   const secure = url.protocol === "smtps:";
+  const localPostfix = !secure && url.hostname === "127.0.0.1" && !url.username && !url.password;
   const transporter = nodemailer.createTransport({
     host: url.hostname,
     port: url.port ? Number(url.port) : secure ? 465 : 587,
     secure,
-    requireTLS: !secure,
+    requireTLS: !secure && !localPostfix,
     auth: url.username ? {
       user: decodeURIComponent(url.username),
       pass: decodeURIComponent(url.password)
