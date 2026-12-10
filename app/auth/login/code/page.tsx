@@ -4,6 +4,8 @@ import { getCodeEmail, requestSignInCode, signInWithCode } from "@/app/actions/a
 import { EmailCodeForm } from "@/components/auth/email-code-form";
 import { isAuthEmailEnabled, isAuthEnabled } from "@/lib/auth/config";
 
+export const dynamic = "force-dynamic";
+
 export default async function CodeLoginPage({ searchParams }: {
   searchParams: Promise<{ sent?: string }>;
 }) {
