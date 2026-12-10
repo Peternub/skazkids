@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 import { sendContactRequest } from "@/app/actions/contact";
+import { PrivacyPolicyLink } from "@/components/legal/privacy-policy-link";
 
 type ContactActionState = {
   error?: string;
@@ -73,6 +74,11 @@ export function ContactForm() {
             className="w-full rounded-lg border border-[var(--border-soft)] bg-[var(--surface-soft)] px-4 py-3 text-[var(--text-main)] outline-none transition focus:border-[var(--border-strong)]"
           />
         </label>
+      </div>
+
+      <div className="mt-4 space-y-1">
+        <p className="text-sm text-[var(--text-soft)]">Сообщение поступит в поддержку через Telegram.</p>
+        <PrivacyPolicyLink />
       </div>
 
       {state?.error ? (

@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { PrivacyPolicyLink } from "@/components/legal/privacy-policy-link";
 
 type StoryActionState = { error?: string };
 
@@ -50,6 +51,7 @@ export function SeriesEpisodeForm({
         </p>
       ) : null}
 
+      <PrivacyPolicyLink />
       <button
         type="submit"
         disabled={isPending}

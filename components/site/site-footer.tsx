@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PRIVACY_POLICY_URL, PUBLIC_OFFER_URL } from "@/lib/config/legal";
 
 const productLinks = [
   { href: "/", label: "Главная" },
@@ -66,6 +67,14 @@ export function SiteFooter() {
               className="inline-flex text-[var(--logo-text)] hover:text-[var(--accent-gold)]"
             >
               Перейти к форме
+            </Link>
+          </div>
+          <div className="mt-4 flex flex-col gap-3 text-sm text-[var(--text-soft)]">
+            <Link href={PRIVACY_POLICY_URL} className="hover:text-[var(--text-main)]">
+              Политика обработки персональных данных
+            </Link>
+            <Link href={PUBLIC_OFFER_URL} className="hover:text-[var(--text-main)]">
+              Публичная оферта
             </Link>
           </div>
         </div>

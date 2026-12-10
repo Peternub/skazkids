@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
+import { PrivacyPolicyLink } from "@/components/legal/privacy-policy-link";
 
 type AuthActionState = {
   error?: string;
@@ -131,6 +132,7 @@ export function AuthForm({
           </p>
         ) : null}
 
+        <PrivacyPolicyLink />
         <button
           className="w-full rounded-lg bg-[var(--button-dark)] px-4 py-4 text-lg font-semibold text-[var(--button-dark-text)] transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-70"
           type="submit"

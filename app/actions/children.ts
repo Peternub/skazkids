@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { ensureUserProfile } from "@/lib/account/ensure-profile";
 import { CHILD_DELETION_REQUESTED_NOTICE, FIRST_CHILD_CREATED_NOTICE, MAX_CHILD_PROFILES } from "@/lib/config/children";
+import { CHILD_DATA_CONSENT_VERSION } from "@/lib/config/legal";
 import {
   countChildrenByUser,
   createChildRecord,
@@ -25,7 +26,14 @@ export async function createChild(
   formData: FormData
 ): Promise<ChildActionState> {
   const user = await requireUser();
-  await ensureUserProfile(user.id, user.email);
+
+  if (formData.get("legalRepresentative") !== "confirmed") {
+    return { error: "Подтвердите, что вы родитель или иной законный представитель ребёнка." };
+  }
+  if (formData.get("childDataConsent") !== CHILD_DATA_CONSENT_VERSION) {
+    return { error: "Для создания профиля отметьте согласие на обработку данных ребёнка в актуальной редакции." };
+  }
+
   const parsed = childSchema.safeParse({
     name: formData.get("name"),
     age: formData.get("age"),
@@ -43,6 +51,7 @@ export async function createChild(
 
   let childrenCount: number;
   try {
+    await ensureUserProfile(user.id, user.email);
     childrenCount = await countChildrenByUser(user.id);
   } catch {
     return { error: "Не удалось проверить количество профилей" };
@@ -63,7 +72,7 @@ export async function createChild(
     }
   }
 
-  const result = await createChildRecord(user.id, parsed.data);
+  const result = await createChildRecord(user.id, parsed.data, CHILD_DATA_CONSENT_VERSION);
 
   if (!result.ok) {
     if (result.reason === "limit") {

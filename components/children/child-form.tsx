@@ -1,6 +1,9 @@
 "use client";
 
 import { useActionState } from "react";
+import Link from "next/link";
+import { PrivacyPolicyLink } from "@/components/legal/privacy-policy-link";
+import { CHILD_DATA_CONSENT_URL, CHILD_DATA_CONSENT_VERSION } from "@/lib/config/legal";
 import type { ChildRecord } from "@/lib/types/database";
 
 type ChildActionState = {
@@ -126,6 +129,24 @@ export function ChildForm({
           className={fieldClassName}
         />
       </label>
+
+      <PrivacyPolicyLink />
+      {!child ? (
+        <fieldset className="space-y-3 rounded-lg border border-[var(--border-soft)] p-4 text-sm text-[var(--text-main)]">
+          <legend className="px-2 font-medium">Подтверждения для создания профиля</legend>
+          <label className="flex items-start gap-3">
+            <input name="legalRepresentative" type="checkbox" value="confirmed" required className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent-gold)]" />
+            <span>Подтверждаю, что являюсь родителем или иным законным представителем ребёнка и отвечаю за достоверность этого подтверждения.</span>
+          </label>
+          <label className="flex items-start gap-3">
+            <input name="childDataConsent" type="checkbox" value={CHILD_DATA_CONSENT_VERSION} required className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent-gold)]" />
+            <span>Даю согласие на обработку персональных данных ребёнка для создания профиля и персональных сказок.</span>
+          </label>
+          <Link href={CHILD_DATA_CONSENT_URL} target="_blank" rel="noopener" className="inline-block underline underline-offset-2">
+            Текст согласия на обработку данных ребёнка
+          </Link>
+        </fieldset>
+      ) : null}
 
       {state.error ? (
         <p className="rounded-lg border border-red-400/20 bg-red-500/10 px-4 py-3 text-sm text-red-200">

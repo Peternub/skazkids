@@ -87,14 +87,15 @@ export async function findChildByUser(userId: string, childId: string) {
   };
 }
 
-export async function createChildRecord(userId: string, input: ChildInput) {
+export async function createChildRecord(userId: string, input: ChildInput, consentVersion: string) {
   try {
     await queryDatabase(
       `
         insert into public.children (
-          user_id, name, age, gender, interests, fears, additional_context
+          user_id, name, age, gender, interests, fears, additional_context,
+          consent_version, consent_recorded_at, representative_confirmed_at
         )
-        values ($1, $2, $3, $4, $5, $6, $7)
+        values ($1, $2, $3, $4, $5, $6, $7, $8, now(), now())
       `,
       [
         userId,
@@ -103,7 +104,8 @@ export async function createChildRecord(userId: string, input: ChildInput) {
         input.gender,
         input.interests,
         input.fears,
-        input.additional_context
+        input.additional_context,
+        consentVersion
       ]
     );
     return { ok: true } as const;

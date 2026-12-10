@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { PrivacyPolicyLink } from "@/components/legal/privacy-policy-link";
 import type { ChildRecord } from "@/lib/types/database";
 
 type SeriesActionState = { error?: string };
@@ -110,6 +111,7 @@ export function SeriesForm({
         </p>
       ) : null}
 
+      <PrivacyPolicyLink />
       <button
         type="submit"
         disabled={isPending}
