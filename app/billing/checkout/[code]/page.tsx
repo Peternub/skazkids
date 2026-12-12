@@ -7,7 +7,7 @@ import { payForPlan } from "@/app/actions/checkout";
 import { getCurrentUser } from "@/lib/auth/server";
 import { PUBLIC_OFFER_URL } from "@/lib/config/legal";
 import { getCheckoutUrl, getMagicPlan } from "@/lib/config/pricing";
-import { getYooKassaConfig } from "@/lib/payments/yookassa";
+import { areYooKassaRenewalsEnabled, getYooKassaConfig } from "@/lib/payments/yookassa";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +29,9 @@ export default async function CheckoutPage({ params }: { params: Promise<{ code:
         {!user ? (
           <Link className="house-primary-button" href={signIn}>Войти для оформления</Link>
         ) : config ? (
-          <CheckoutForm action={payForPlan.bind(null, plan.code)} />
+          <CheckoutForm action={payForPlan.bind(null, plan.code)}
+            renewalPrice={plan.billingPeriod === "month" && areYooKassaRenewalsEnabled() ? plan.priceMonthly : undefined}
+          />
         ) : plan.billingPeriod === "once" ? (
           <StarterOfferButton />
         ) : <p>Оплата тарифа пока недоступна.</p>}

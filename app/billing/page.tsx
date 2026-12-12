@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { cancelAutoRenewal } from "@/app/actions/checkout";
 import { SeriesSubscriptionNotice } from "@/components/billing/series-subscription-notice";
 import { HouseSection } from "@/components/dashboard/house-section";
 import { PricingTabs } from "@/components/site/pricing-tabs";
@@ -67,6 +68,7 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
       title="Тариф и управление тарифом"
     >
       {showAccessNotice ? <SeriesSubscriptionNotice /> : null}
+      {params.notice === "renewal-off" ? <p role="status" className="house-panel">Автопродление отключено. Оплаченный доступ действует до конца текущего периода.</p> : null}
       {subscription && plan ? (
         <section className="billing-current-plan" aria-labelledby="current-plan-title">
             <>
@@ -92,12 +94,12 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
                   <dd>{formatDate(subscription.started_at)}</dd>
                 </div>
                 <div>
-                  <dt>Следующая дата</dt>
+                  <dt>Доступ до</dt>
                   <dd>{formatDate(subscription.current_period_end)}</dd>
                 </div>
                 <div>
-                  <dt>Оплата</dt>
-                  <dd>{subscription.external_subscription_id ? "YooKassa подключена" : "Не подключена"}</dd>
+                  <dt>Автопродление</dt>
+                  <dd>{subscription.renewal_enabled ? "Включено" : "Выключено"}</dd>
                 </div>
               </dl>
 
@@ -115,13 +117,12 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
 
               <div className="billing-current-plan__actions">
                 <Link href="#plans" className="house-primary-button">Изменить тариф</Link>
-                <button type="button" className="house-secondary-button" disabled>
-                  Управление оплатой скоро
-                </button>
+                {subscription.renewal_enabled && (
+                  <form action={cancelAutoRenewal}>
+                    <button type="submit" className="house-secondary-button">Отключить автопродление</button>
+                  </form>
+                )}
               </div>
-              <p className="billing-cancel-note">
-                Отмена — после подключения оплаты.
-              </p>
             </>
         </section>
       ) : null}

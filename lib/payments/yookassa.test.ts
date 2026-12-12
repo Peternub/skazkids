@@ -39,4 +39,20 @@ describe("приём платежей ЮKassa", () => {
     expect(getConfirmationUrl({ ...payment, confirmation: { confirmation_url: "https://yoomoney.ru.example/pay" } })).toBe(null);
     expect(getYooKassaConfig({ YOOKASSA_SHOP_ID: "12345", YOOKASSA_SECRET_KEY: "key" })).toBe(null);
   });
+
+  test("передаёт согласие на сохранение способа и использует сохранённый способ при продлении", async () => {
+    const sent: Record<string, unknown>[] = [];
+    const client = new YooKassaClient(config, async (_url, init) => {
+      sent.push(JSON.parse(String(init?.body)));
+      return Response.json(payment);
+    });
+    const attempt = { id, name: "Обычные серии", rubles: 555, returnPath: `/billing/return/${id}` };
+    await client.create(attempt);
+    await client.create({ ...attempt, saveMethod: true });
+    await client.create({ ...attempt, savedMethod: "method-from-yookassa" });
+    expect(sent[0].save_payment_method === undefined).toBe(true);
+    expect(sent[1].save_payment_method).toBe(true);
+    expect(sent[2].payment_method_id).toBe("method-from-yookassa");
+    expect(sent[2].confirmation === undefined).toBe(true);
+  });
 });

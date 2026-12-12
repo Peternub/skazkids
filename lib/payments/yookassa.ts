@@ -33,6 +33,10 @@ const paymentSchema = z.object({
 export type YooKassaPayment = z.infer<typeof paymentSchema>;
 export const paymentValue = (rubles: number) => `${rubles}.00`;
 
+export function areYooKassaRenewalsEnabled() {
+  return process.env.YOOKASSA_RENEWALS_ENABLED === "true";
+}
+
 export function isExpectedPayment(payment: YooKassaPayment, config: YooKassaConfig, expected: {
   id: string; amount: number; test: boolean; providerId: string | null;
 }) {

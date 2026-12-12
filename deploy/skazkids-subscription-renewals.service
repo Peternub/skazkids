@@ -1,0 +1,18 @@
+[Unit]
+Description=Проверка автопродления подписок SkazKIDS
+After=skazkids.service
+Requires=skazkids.service
+
+[Service]
+Type=oneshot
+User=skazkids
+Group=skazkids
+WorkingDirectory=/opt/skazkids
+EnvironmentFile=/etc/skazkids/yookassa.env
+ExecStart=/usr/local/bin/bun deploy/run-subscription-renewals.mjs
+TimeoutStartSec=115
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6

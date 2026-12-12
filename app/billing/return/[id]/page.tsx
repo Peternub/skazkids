@@ -33,6 +33,9 @@ export default async function PaymentReturnPage({ params }: { params: Promise<{ 
         {!succeeded && !canceled && (
           <div className="flex flex-wrap gap-3">
             {confirmationUrl && <a className="house-primary-button" href={confirmationUrl}>Перейти к оплате</a>}
+            {!confirmationUrl && !checkout.external_payment_id && !checkout.renewal_period_end && (
+              <Link className="house-primary-button" href={getCheckoutUrl(checkout.product_code)}>Вернуться к оплате</Link>
+            )}
             <a className="house-secondary-button" href={checkPath}>Обновить статус</a>
           </div>
         )}

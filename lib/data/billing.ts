@@ -16,6 +16,7 @@ export type SubscriptionPreview = {
   external_subscription_id: string | null;
   started_at: string | null;
   status: string;
+  renewal_enabled: boolean;
   subscription_plans?: unknown;
 };
 
@@ -25,7 +26,9 @@ export async function getBillingOverview(userId: string) {
   >(
     `
       select
-        subscription.status,
+        case when subscription.status = 'active' and subscription.current_period_end <= now()
+          then 'expired' else subscription.status end as status,
+        subscription.renewal_method_id is not null as renewal_enabled,
         subscription.started_at,
         subscription.current_period_end,
         subscription.external_subscription_id,

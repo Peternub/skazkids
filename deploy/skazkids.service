@@ -12,6 +12,7 @@ Environment=NODE_ENV=production
 EnvironmentFile=/etc/skazkids/app.env
 EnvironmentFile=/etc/skazkids/database.env
 EnvironmentFile=/etc/skazkids/ai-gateway.env
+EnvironmentFile=-/etc/skazkids/yookassa.env
 ExecStart=/usr/local/bin/bun run start --hostname 127.0.0.1 --port 3000
 Restart=on-failure
 RestartSec=5
