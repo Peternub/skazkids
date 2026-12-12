@@ -62,3 +62,11 @@ export const magicPlans: MagicPlan[] = [
     highlight: true
   }
 ];
+
+export function getMagicPlan(code: string) {
+  return magicPlans.find((plan) => plan.code === code);
+}
+
+export function getCheckoutUrl(code: string) {
+  return `/billing/checkout/${code}`;
+}

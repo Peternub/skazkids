@@ -1,0 +1,29 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { ensureUserProfile } from "@/lib/account/ensure-profile";
+import { requireUser } from "@/lib/auth/server";
+import { getMagicPlan } from "@/lib/config/pricing";
+import { beginCheckout } from "@/lib/payments/checkout";
+import { getYooKassaConfig } from "@/lib/payments/yookassa";
+
+export type CheckoutState = { error?: string };
+
+export async function payForPlan(code: string, _state: CheckoutState, _form: FormData): Promise<CheckoutState> {
+  const user = await requireUser();
+  const plan = getMagicPlan(code);
+  const config = getYooKassaConfig();
+  if (!plan || !config) return { error: "Оплата временно недоступна." };
+
+  let result;
+  try {
+    await ensureUserProfile(user.id, user.email);
+    result = await beginCheckout(user.id, plan, config);
+  } catch {
+    console.error("Не удалось подготовить платёж ЮKassa");
+    return { error: "Не удалось открыть оплату. Попробуйте ещё раз через минуту." };
+  }
+  if (result.reason === "starter_used") return { error: "Пробный сериал уже куплен с этого аккаунта." };
+  if (result.reason === "subscription_active") return { error: "У вас уже есть действующий тариф. Следующий можно оформить после окончания оплаченного срока." };
+  redirect(result.url!);
+}

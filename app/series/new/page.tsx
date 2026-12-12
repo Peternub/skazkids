@@ -2,11 +2,11 @@ import Link from "next/link";
 import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
 import { createSeries } from "@/app/actions/series";
-import { StarterOfferButton } from "@/components/billing/starter-offer-button";
 import { SeriesForm } from "@/components/stories/series-form";
 import { NoticeDialog } from "@/components/ui/notice-dialog";
 import { STARTER_OFFER } from "@/lib/config/starter-offer";
 import { CHILD_PROFILE_REQUIRED_NOTICE, FIRST_CHILD_CREATED_NOTICE } from "@/lib/config/children";
+import { getCheckoutUrl } from "@/lib/config/pricing";
 import { SERIES_CREATION_REDIRECT } from "@/lib/billing/series-access";
 import { listChildrenForSelection } from "@/lib/data/children";
 import { getSeriesCreationAccess } from "@/lib/payments/series-access";
@@ -55,12 +55,12 @@ export default async function NewSeriesPage({ searchParams }: NewSeriesPageProps
                 {starterOfferStatus === "ready"
                   ? "Оплачено. Выберите 3 серии в форме."
                   : starterOfferStatus === "pending"
-                    ? "Заявка создана. Ожидает подключения оплаты."
+                    ? "Ожидает оплаты."
                     : "Разовая покупка, один раз на аккаунт."}
               </p>
             </div>
-            {starterOfferStatus === "available" ? (
-              <div className="mt-4 sm:mt-0 sm:min-w-48"><StarterOfferButton /></div>
+            {starterOfferStatus !== "ready" ? (
+              <Link className="house-primary-button mt-4 sm:mt-0" href={getCheckoutUrl(STARTER_OFFER.code)}>Оформить</Link>
             ) : null}
           </div>
         ) : null}

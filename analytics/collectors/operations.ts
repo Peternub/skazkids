@@ -52,12 +52,13 @@ with period as (
   where s.started_at >= p.since and s.started_at < p.until
 
   union all
-  select 'payment', pay.paid_at, pay.user_id, coalesce(plan.name, 'Разовый платёж'), pay.amount_rub
+  select 'payment', pay.paid_at, pay.user_id,
+    coalesce(plan.name, case when pay.product_code = 'starter-series-3' then 'Пробный сериал' else 'Разовый платёж' end), pay.amount_rub
   from public.payments pay
   left join public.subscriptions s on s.id = pay.subscription_id
   left join public.subscription_plans plan on plan.id = s.plan_id
   cross join period p
-  where pay.status = 'succeeded' and pay.currency = 'RUB' and pay.paid_at >= p.since and pay.paid_at < p.until
+  where pay.status = 'succeeded' and not pay.is_test and pay.currency = 'RUB' and pay.paid_at >= p.since and pay.paid_at < p.until
 )
 select events.kind, events.happened_at, events.detail, events.amount,
   concat('#', left(events.user_id::text, 8),

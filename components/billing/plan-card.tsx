@@ -1,4 +1,4 @@
-import type { MagicPlan } from "@/lib/config/pricing";
+import { getCheckoutUrl, type MagicPlan } from "@/lib/config/pricing";
 import Link from "next/link";
 
 type PlanCardProps = {
@@ -74,22 +74,12 @@ export function PlanCard({ plan }: PlanCardProps) {
         ))}
       </ul>
 
-      {plan.billingPeriod === "once" ? (
-        <Link
-          href="/series/new"
-          className={`mt-8 w-full rounded-xl border px-4 py-3 text-center text-sm font-medium ${styles.button}`}
-        >
-          Оформить
-        </Link>
-      ) : (
-        <button
-          type="button"
-          disabled
-          className={`mt-8 w-full rounded-xl border px-4 py-3 text-sm font-medium ${styles.button}`}
-        >
-          Оформить
-        </button>
-      )}
+      <Link
+        href={getCheckoutUrl(plan.code)}
+        className={`mt-8 w-full rounded-xl border px-4 py-3 text-center text-sm font-medium ${styles.button}`}
+      >
+        Оформить
+      </Link>
     </article>
   );
 }

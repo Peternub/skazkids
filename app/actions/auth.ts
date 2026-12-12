@@ -4,6 +4,7 @@ import { parseSetCookieHeader } from "better-auth/cookies";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getLocalAuthEnv, isAuthEmailEnabled, isAuthEnabled } from "@/lib/auth/config";
+import { getAuthReturnPath } from "@/lib/auth/return-path";
 import {
   passwordResetRequestSchema,
   signInSchema,
@@ -100,7 +101,7 @@ async function beginEmailChallenge(kind: AuthFlow, details: Record<string, strin
   return { codeRequired: true };
 }
 
-async function handleEmailChallengeStep(kind: AuthFlow, formData: FormData) {
+async function handleEmailChallengeStep(kind: AuthFlow, formData: FormData, returnPath: string) {
   const step = formData.get("restart") === "1" ? "restart" : formData.get("step");
   if (step !== "restart" && step !== "verify") return null;
 
@@ -138,17 +139,19 @@ async function handleEmailChallengeStep(kind: AuthFlow, formData: FormData) {
     });
   }
   browserCookies.delete({ name: cookie, path });
-  redirect("/dashboard");
+  redirect(returnPath);
 }
 
 export async function signIn(
+  nextPath: string | undefined,
   _prevState: AuthActionState,
   formData: FormData
 ): Promise<AuthActionState> {
   if (!isAuthEnabled()) return { error: AUTH_DISABLED_MESSAGE };
+  const returnPath = getAuthReturnPath(nextPath) ?? "/dashboard";
   const emailEnabled = isAuthEmailEnabled();
   if (emailEnabled) {
-    const step = await handleEmailChallengeStep("login", formData);
+    const step = await handleEmailChallengeStep("login", formData, returnPath);
     if (step) return step;
   }
 
@@ -176,7 +179,7 @@ export async function signIn(
     return { error: "Неверный email или пароль." };
   }
 
-  redirect("/dashboard");
+  redirect(returnPath);
 }
 
 export async function requestPasswordReset(
@@ -232,13 +235,15 @@ export async function updatePassword(
 }
 
 export async function signUp(
+  nextPath: string | undefined,
   _prevState: AuthActionState,
   formData: FormData
 ): Promise<AuthActionState> {
   if (!isAuthEnabled()) return { error: AUTH_DISABLED_MESSAGE };
+  const returnPath = getAuthReturnPath(nextPath) ?? "/dashboard";
   const emailEnabled = isAuthEmailEnabled();
   if (emailEnabled) {
-    const step = await handleEmailChallengeStep("registration", formData);
+    const step = await handleEmailChallengeStep("registration", formData, returnPath);
     if (step) return step;
   }
 
@@ -276,7 +281,7 @@ export async function signUp(
     };
   }
 
-  redirect("/dashboard");
+  redirect(returnPath);
 }
 
 export async function signOut() {

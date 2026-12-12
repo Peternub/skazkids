@@ -1,5 +1,6 @@
 import { hasPendingAuthCode, signIn } from "@/app/actions/auth";
 import { AuthForm } from "@/components/auth/auth-form";
+import { getAuthReturnPath } from "@/lib/auth/return-path";
 
 export const dynamic = "force-dynamic";
 
@@ -8,11 +9,13 @@ type LoginPageProps = {
     error?: string;
     reason?: string;
     password?: string;
+    next?: string;
   }>;
 };
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
-  const { error, reason, password } = await searchParams;
+  const { error, reason, password, next } = await searchParams;
+  const returnPath = getAuthReturnPath(next);
   const initialError =
     error === "callback"
       ? `Не удалось подтвердить ссылку${reason ? `: ${reason}` : "."}`
@@ -21,11 +24,11 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   return (
     <main className="flex min-h-screen items-center justify-center px-4 py-6 sm:px-6 sm:py-10">
       <AuthForm
-        action={signIn}
+        action={signIn.bind(null, returnPath)}
         title="Вход в кабинет"
         description="Войдите, чтобы создавать персональные сериалы и хранить серии."
         submitLabel="Войти"
-        alternateHref="/auth/sign-up"
+        alternateHref={returnPath ? `/auth/sign-up?next=${encodeURIComponent(returnPath)}` : "/auth/sign-up"}
         alternateLabel="Создать аккаунт"
         alternateText="Еще нет аккаунта?"
         initialError={initialError}

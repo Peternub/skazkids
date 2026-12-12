@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { MagicPlan } from "@/lib/config/pricing";
+import { getCheckoutUrl, type MagicPlan } from "@/lib/config/pricing";
 
 type MarketingPlanCardProps = {
   plan: MagicPlan;
@@ -76,7 +76,7 @@ export function MarketingPlanCard({ plan }: MarketingPlanCardProps) {
       </ul>
 
       <Link
-        href={plan.billingPeriod === "once" ? "/auth/sign-up?next=/series/new" : "/auth/sign-up"}
+        href={getCheckoutUrl(plan.code)}
         className={`mt-8 inline-flex items-center justify-center rounded-lg px-5 py-3 text-sm font-medium transition ${styles.button}`}
       >
         Оформить
