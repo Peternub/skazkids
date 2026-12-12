@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CookieNotice } from "@/components/legal/cookie-notice";
 import { CursorMagic } from "@/components/site/cursor-magic";
 import { ScrollReveal } from "@/components/site/scroll-reveal";
 import { SiteFooter } from "@/components/site/site-footer";
@@ -28,6 +29,7 @@ export default function RootLayout({
           {children}
           <SiteFooter />
         </div>
+        <CookieNotice />
       </body>
     </html>
   );
