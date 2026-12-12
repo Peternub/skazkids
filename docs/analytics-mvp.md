@@ -1,12 +1,16 @@
-# SkazKIDS Analytics Bot MVP
+# Бот отчётности SkazKIDS
+
+## Ежедневный отчёт владельцу
+
+В 18:00 по Москве в разрешённый личный чат приходит отчёт за предыдущие сутки, с 18:00 до 18:00. Команда `/today` формирует его за последние 24 часа на момент запроса. Для каждого события указаны время и короткий идентификатор аккаунта с маской электронной почты. Содержимое сказок и данные профилей детей в сообщения не попадают.
+
+Отчёт показывает регистрации, создание профилей и сериалов, готовые сказки, заявки и отметки об оплате пробных сериалов, активации подписок и подтверждённые платежи. Выручка считается по платежам со статусом `succeeded` и временем `paid_at`. Заявки и активации показаны отдельно. Для чистой прибыли нужны данные о комиссиях, возвратах, налогах и расходах. Отчёт строится кодом из PostgreSQL без обращения к ИИ.
 
 ## Реализовано
 
-- Ежедневный отчёт current/previous/baseline с timezone `Europe/Moscow`.
+- Сравнение соседних периодов и средних значений в технических снимках.
 - Нормализованный объект метрик без персональных данных.
 - Детерминированный Rule Engine с защитой от маленькой выборки.
-- Structured AI-анализ через существующий AI Gateway.
-- Fallback-отчёт без AI при любой ошибке анализа.
 - Telegram-команды `/today` и `/status`.
 - Строгий whitelist `TELEGRAM_ALLOWED_CHAT_IDS`; остальные chat ID игнорируются.
 - Технические health checks PostgreSQL, backend, AI Gateway, backup, disk, RAM, load, systemd и Nginx.
@@ -31,11 +35,12 @@
 | Продолжение сериала | `stories.episode_number >= 2` |
 | Episode continuation proxy | успешные episode 1 и episode 2 |
 | Next-day return proxy | пересечение активных пользователей соседних 24-часовых окон |
-| Оплаты | существующие `payments`, `subscriptions`, `starter_offer_orders`; раздел отчёта скрыт до активации billing |
+| Подтверждённые оплаты | `payments.status = 'succeeded'`, `paid_at`, `amount_rub` |
+| Активации и пробные сериалы | `subscriptions.started_at`, `starter_offer_orders.created_at` и `paid_at` |
 
 Подробные ограничения исходной схемы описаны в [аудите данных](analytics-data-audit.md).
 
-## Метрики отчёта
+## Метрики технических снимков
 
 - новые и активные пользователи;
 - previous и 7-дневный baseline, изменения в процентах;
@@ -84,7 +89,7 @@
 
 Открытый incident повторяется не чаще `ANALYTICS_ALERT_COOLDOWN_MINUTES`. После восстановления отправляется длительность incident.
 
-## AI
+## Неиспользуемый модуль ИИ-анализа
 
 Модели отправляются только:
 
@@ -93,7 +98,7 @@
 - результаты Rule Engine;
 - технические коды недоступных секций.
 
-Email, имена пользователей и детей, тексты сказок, UUID, session ID, токены, ключи и сырые логи не отправляются. Перед отправкой пакет дополнительно проверяется на email, UUID и названия secret-полей. Ответ модели валидируется строгой JSON schema. Ошибка AI не отменяет отчёт.
+Модуль не вызывается ботом и не используется для подготовки отчёта. В модуле пакет перед отправкой проверяется на адреса почты, UUID и названия полей с секретами. Ответ модели проверяется по JSON-схеме.
 
 ## Secrets
 
@@ -144,17 +149,7 @@ sudo systemctl enable --now skazkids-analytics-alerts.timer
 
 Шаблон environment нужно заполнить реальными secrets до запуска. Пользователю `skazkids-analytics` нужен read-only Unix-доступ к каталогу backup. Не выдавать ему членство в `postgres`, sudo или доступ на запись в `/opt/skazkids`.
 
-Время отчёта задаётся конфигурацией systemd timer. По умолчанию — 18:00 `Europe/Moscow`. Изменение без правки кода:
-
-```bash
-sudo systemctl edit skazkids-analytics-report.timer
-```
-
-```ini
-[Timer]
-OnCalendar=
-OnCalendar=*-*-* 09:30:00 Europe/Moscow
-```
+Расписание systemd и граница отчётного периода в `analytics/periods.ts` установлены на 18:00 `Europe/Moscow`.
 
 ## Проверка на VPS
 
@@ -186,7 +181,7 @@ journalctl -u skazkids-analytics-report.service -n 50 --no-pager
 - PostgreSQL слушает только localhost.
 - Analytics использует отдельную роль с минимальными правами.
 - Telegram whitelist обязателен.
-- AI получает только агрегаты.
+- Подробный отчёт доступен только в разрешённом личном чате.
 - Нет unrestricted SQL, shell-команд и destructive actions.
 - systemd units работают без root, с read-only filesystem и hardening.
 - Логи содержат технический status, execution time и report ID, но не secrets и production dataset.

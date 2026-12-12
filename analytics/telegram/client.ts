@@ -42,8 +42,8 @@ export class TelegramClient {
     throw lastError ?? new Error("TELEGRAM_REQUEST_FAILED");
   }
 
-  async sendMessage(chatId: string, text: string) {
-    await this.call("sendMessage", { chat_id: chatId, text, disable_web_page_preview: true });
+  async sendMessage(chatId: string, text: string, protectContent = false) {
+    await this.call("sendMessage", { chat_id: chatId, text, disable_web_page_preview: true, protect_content: protectContent });
   }
 
   async getUpdates(offset?: number) {

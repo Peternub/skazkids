@@ -7,7 +7,7 @@ describe("безопасность Telegram-команд", () => {
     const router = new TelegramCommandRouter({
       allowedChatIds: new Set(["100"]),
       sendMessage: async (_chat, text) => { sent.push(text); },
-      generateToday: async () => "REPORT",
+      generateToday: async () => ["REPORT"],
       getStatus: async () => "STATUS",
       now: () => 10_000
     });
@@ -16,12 +16,12 @@ describe("безопасность Telegram-команд", () => {
   });
 
   test("обрабатывает только /today и /status", async () => {
-    const sent: string[] = [];
+    const sent: Array<[string, boolean | undefined]> = [];
     let now = 10_000;
     const router = new TelegramCommandRouter({
-      allowedChatIds: new Set(["100"]),
-      sendMessage: async (_chat, text) => { sent.push(text); },
-      generateToday: async () => "REPORT",
+      allowedChatIds: new Set(["100", "-100"]),
+      sendMessage: async (_chat, text, protectedContent) => { sent.push([text, protectedContent]); },
+      generateToday: async () => ["REPORT", "CONTINUED"],
       getStatus: async () => "STATUS",
       now: () => now
     });
@@ -30,6 +30,7 @@ describe("безопасность Telegram-команд", () => {
     await router.handle({ update_id: 2, message: { text: "/status", chat: { id: 100 } } });
     now += 6_000;
     await router.handle({ update_id: 3, message: { text: "/shell", chat: { id: 100 } } });
-    expect(sent).toEqual(["REPORT", "STATUS"]);
+    await router.handle({ update_id: 4, message: { text: "/today", chat: { id: -100 } } });
+    expect(sent).toEqual([["REPORT", true], ["CONTINUED", true], ["STATUS", undefined]]);
   });
 });

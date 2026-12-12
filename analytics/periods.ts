@@ -2,6 +2,13 @@ import type { AnalyticsPeriods } from "./types";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+export const reportTimezone = "Europe/Moscow";
+
+export function getScheduledReportEnd(now: Date) {
+  const end = new Date(`${getReportDate(now, reportTimezone)}T18:00:00+03:00`);
+  return now < end ? new Date(end.getTime() - DAY_MS) : end;
+}
+
 function assertTimezone(timezone: string) {
   try {
     new Intl.DateTimeFormat("ru-RU", { timeZone: timezone }).format(new Date());

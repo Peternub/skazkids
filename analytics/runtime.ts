@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { analyzeMetrics, type AnalysisTransport } from "./ai/analyzer";
-import { createAnalyticsGatewayTransport } from "./ai/gateway";
 import { deriveAlertCandidates, processAlertCycle } from "./alerts/engine";
+import { collectOperations } from "./collectors/operations";
 import { collectProductMetrics } from "./collectors/product";
 import {
   collectSystemHealth,
@@ -14,8 +13,9 @@ import {
 } from "./collectors/system";
 import type { AnalyticsConfig } from "./config";
 import { AnalyticsDatabase } from "./database";
-import { buildAnalyticsPeriods, getReportDate } from "./periods";
-import { renderDailyReport, renderStatus } from "./reports/telegram";
+import { buildAnalyticsPeriods, getReportDate, getScheduledReportEnd, reportTimezone } from "./periods";
+import { renderOperationsReport } from "./reports/operations";
+import { renderStatus } from "./reports/telegram";
 import { evaluateRules } from "./rules/engine";
 import { TelegramClient } from "./telegram/client";
 import { TelegramCommandRouter } from "./telegram/commands";
@@ -24,7 +24,6 @@ type Runtime = {
   config: AnalyticsConfig;
   database: AnalyticsDatabase;
   telegram: TelegramClient;
-  analysisTransport: AnalysisTransport | null;
 };
 
 function log(event: string, details: Record<string, unknown> = {}) {
@@ -33,25 +32,16 @@ function log(event: string, details: Record<string, unknown> = {}) {
 
 export function createRuntime(config: AnalyticsConfig): Runtime {
   const database = new AnalyticsDatabase(config.databaseUrl);
-  const analysisTransport = config.aiEnabled
-    ? createAnalyticsGatewayTransport({
-      baseUrl: config.aiGatewayUrl!,
-      sharedSecret: config.gatewaySharedSecret!,
-      model: config.aiModel,
-      caFile: config.aiGatewayCaFile
-    })
-    : null;
   return {
     config,
     database,
-    telegram: new TelegramClient(config.telegramBotToken),
-    analysisTransport
+    telegram: new TelegramClient(config.telegramBotToken)
   };
 }
 
-async function collectBase(runtime: Runtime, reportAt: Date) {
+async function collectBase(runtime: Runtime, reportAt: Date, timezone = runtime.config.timezone) {
   const { config, database } = runtime;
-  const periods = buildAnalyticsPeriods(reportAt, config.timezone, config.baselineDays);
+  const periods = buildAnalyticsPeriods(reportAt, timezone, config.baselineDays);
   const gatewayHealthUrl = config.aiGatewayHealthUrl
     || (config.aiGatewayUrl ? new URL("/health", config.aiGatewayUrl).toString() : undefined);
   const [metrics, health] = await Promise.all([
@@ -80,17 +70,9 @@ async function collectBase(runtime: Runtime, reportAt: Date) {
 }
 
 export async function generateToday(runtime: Runtime, reportAt = new Date()) {
-  const collected = await collectBase(runtime, reportAt);
-  const rules = evaluateRules(collected.metrics, collected.health, runtime.config.ruleConfig);
-  const ai = runtime.analysisTransport
-    ? await analyzeMetrics(collected.metrics, rules, runtime.analysisTransport, collected.health)
-    : null;
-  return {
-    ...collected,
-    rules,
-    ai,
-    text: renderDailyReport({ ...collected, rules, ai })
-  };
+  const { current } = buildAnalyticsPeriods(reportAt, reportTimezone);
+  const operations = await collectOperations(runtime.database.query, current);
+  return renderOperationsReport(current, reportTimezone, operations);
 }
 
 async function sendToReportChats(runtime: Runtime, text: string) {
@@ -99,27 +81,37 @@ async function sendToReportChats(runtime: Runtime, text: string) {
   }
 }
 
-export async function runDailyReport(runtime: Runtime, reportAt = new Date()) {
+export async function runDailyReport(runtime: Runtime, now = new Date()) {
   const startedAt = Date.now();
   const reportId = randomUUID();
+  const reportAt = getScheduledReportEnd(now);
+  const chatIds = runtime.config.reportChatIds.filter((chatId) => /^[1-9]\d*$/.test(chatId));
+  if (chatIds.length === 0) throw new Error("TELEGRAM_PRIVATE_REPORT_CHAT_REQUIRED");
   log("daily_report_started", { reportId });
-  const report = await generateToday(runtime, reportAt);
+  const [messages, base] = await Promise.all([
+    generateToday(runtime, reportAt),
+    collectBase(runtime, reportAt, reportTimezone)
+  ]);
+  const rules = evaluateRules(base.metrics, base.health, runtime.config.ruleConfig);
   let delivery = "failed";
   try {
-    await sendToReportChats(runtime, report.text);
+    for (const chatId of chatIds) {
+      for (const message of messages) {
+        await runtime.telegram.sendMessage(chatId, message, true);
+      }
+    }
     delivery = "sent";
   } finally {
     await runtime.database.saveSnapshot({
-      reportDate: getReportDate(reportAt, runtime.config.timezone),
-      metrics: report.metrics,
-      health: report.health,
-      rules: report.rules,
-      ai: report.ai,
+      reportDate: getReportDate(reportAt, reportTimezone),
+      ...base,
+      rules,
+      ai: null,
       metadata: {
         reportId,
         trigger: "scheduled",
         telegramDelivery: delivery,
-        aiAnalysis: report.ai ? "available" : "unavailable",
+        aiAnalysis: "disabled",
         executionTimeMs: Date.now() - startedAt
       }
     });
@@ -127,7 +119,7 @@ export async function runDailyReport(runtime: Runtime, reportAt = new Date()) {
   log("daily_report_completed", {
     reportId,
     delivery,
-    aiAnalysis: report.ai ? "available" : "unavailable",
+    aiAnalysis: "disabled",
     executionTimeMs: Date.now() - startedAt
   });
 }
@@ -160,8 +152,8 @@ export async function runBot(runtime: Runtime) {
   let offset: number | undefined;
   const router = new TelegramCommandRouter({
     allowedChatIds: new Set(runtime.config.allowedChatIds),
-    sendMessage: (chatId, text) => runtime.telegram.sendMessage(chatId, text),
-    generateToday: async () => (await generateToday(runtime)).text,
+    sendMessage: (chatId, text, protectContent) => runtime.telegram.sendMessage(chatId, text, protectContent),
+    generateToday: () => generateToday(runtime),
     getStatus: () => getStatus(runtime),
     now: () => Date.now()
   });
