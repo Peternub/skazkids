@@ -8,7 +8,7 @@ const emailConfig = z.object({
   sender: z.string().email()
 });
 
-export async function sendAuthCode(recipient: string, code: string, purpose: "login" | "password") {
+export async function sendAuthCode(recipient: string, code: string, purpose: "login" | "registration" | "password") {
   const config = emailConfig.safeParse({
     smtpUrl: process.env.AUTH_SMTP_URL,
     sender: process.env.AUTH_EMAIL_FROM
@@ -32,12 +32,17 @@ export async function sendAuthCode(recipient: string, code: string, purpose: "lo
     socketTimeout: 10_000
   });
 
-  const action = purpose === "login" ? "входа в аккаунт" : "подтверждения почты и установки пароля";
+  const templates = {
+    login: { subject: "Код для входа в SkazKIDS", action: "входа в аккаунт" },
+    registration: { subject: "Подтвердите регистрацию в SkazKIDS", action: "подтверждения регистрации" },
+    password: { subject: "Код для смены пароля SkazKIDS", action: "смены пароля" }
+  };
+  const { subject, action } = templates[purpose];
   try {
     await transporter.sendMail({
       from: { name: "SkazKIDS", address: config.data.sender },
       to: recipient,
-      subject: purpose === "login" ? "Код для входа в SkazKIDS" : "Код подтверждения SkazKIDS",
+      subject,
       text: `Ваш код для ${action}: ${code}. Он действует 10 минут. Если вы не запрашивали код, просто пропустите это письмо.`
     });
   } catch {

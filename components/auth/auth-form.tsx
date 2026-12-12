@@ -2,12 +2,8 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
+import type { AuthActionState } from "@/app/actions/auth";
 import { PrivacyPolicyLink } from "@/components/legal/privacy-policy-link";
-
-type AuthActionState = {
-  error?: string;
-  success?: string;
-};
 
 type AuthFormProps = {
   action: (
@@ -21,11 +17,10 @@ type AuthFormProps = {
   alternateLabel: string;
   alternateText: string;
   showNameFields?: boolean;
-  showPassword?: boolean;
+  initialCodeRequired?: boolean;
   initialError?: string;
   initialSuccess?: string;
   recoveryHref?: string;
-  codeSignInHref?: string;
 };
 
 const inputClassName =
@@ -40,16 +35,17 @@ export function AuthForm({
   alternateLabel,
   alternateText,
   showNameFields = false,
-  showPassword = true,
+  initialCodeRequired = false,
   initialError,
   initialSuccess,
-  recoveryHref,
-  codeSignInHref
+  recoveryHref
 }: AuthFormProps) {
   const [state, formAction, isPending] = useActionState(action, {
     error: initialError,
-    success: initialSuccess
+    success: initialSuccess,
+    codeRequired: initialCodeRequired
   });
+  const codeRequired = state.codeRequired ?? initialCodeRequired;
 
   return (
     <div
@@ -61,75 +57,94 @@ export function AuthForm({
           {title}
         </h1>
         <p className="mt-3 max-w-2xl text-base leading-7 text-[var(--text-soft)] sm:mt-4 sm:text-lg sm:leading-8">
-          {description}
+          {codeRequired ? "Мы отправили код на почту. Введите код из письма." : description}
         </p>
       </div>
 
       <form action={formAction} className="mt-7 space-y-4 sm:mt-10 sm:space-y-5">
-        {showNameFields ? (
-          <div className="grid gap-5 sm:grid-cols-2">
+        {codeRequired ? (
+          <>
+            <input type="hidden" name="step" value="verify" />
             <label className="block">
-              <span className="mb-3 block text-base font-medium text-[var(--text-main)]">
-                Имя
-              </span>
+              <span className="mb-3 block text-base font-medium text-[var(--text-main)]">Код из письма</span>
               <input
                 className={inputClassName}
                 type="text"
-                name="firstName"
+                name="code"
+                autoComplete="one-time-code"
+                inputMode="numeric"
+                pattern="[0-9]{6}"
+                maxLength={6}
+                required
+              />
+            </label>
+          </>
+        ) : (
+          <>
+            {showNameFields ? (
+              <div className="grid gap-5 sm:grid-cols-2">
+                <label className="block">
+                  <span className="mb-3 block text-base font-medium text-[var(--text-main)]">
+                    Имя
+                  </span>
+                  <input
+                    className={inputClassName}
+                    type="text"
+                    name="firstName"
+                    required
+                  />
+                </label>
+
+                <label className="block">
+                  <span className="mb-3 block text-base font-medium text-[var(--text-main)]">
+                    Фамилия
+                  </span>
+                  <input
+                    className={inputClassName}
+                    type="text"
+                    name="lastName"
+                    required
+                  />
+                </label>
+              </div>
+            ) : null}
+
+            <label className="block">
+              <span className="mb-3 block text-base font-medium text-[var(--text-main)]">
+                Email
+              </span>
+              <input
+                className={inputClassName}
+                type="email"
+                name="email"
+                autoComplete="email"
                 required
               />
             </label>
 
+            {recoveryHref ? (
+              <div className="text-right">
+                <Link className="text-sm font-medium text-[var(--logo-text)]" href={recoveryHref}>
+                  Забыли пароль?
+                </Link>
+              </div>
+            ) : null}
+
             <label className="block">
               <span className="mb-3 block text-base font-medium text-[var(--text-main)]">
-                Фамилия
+                Пароль
               </span>
               <input
                 className={inputClassName}
-                type="text"
-                name="lastName"
+                type="password"
+                name="password"
+                autoComplete={showNameFields ? "new-password" : "current-password"}
                 required
+                minLength={8}
               />
             </label>
-          </div>
-        ) : null}
-
-        <label className="block">
-          <span className="mb-3 block text-base font-medium text-[var(--text-main)]">
-            Email
-          </span>
-          <input
-            className={inputClassName}
-            type="email"
-            name="email"
-            autoComplete="email"
-            required
-          />
-        </label>
-
-        {recoveryHref ? (
-          <div className="text-right">
-            <Link className="text-sm font-medium text-[var(--logo-text)]" href={recoveryHref}>
-              Забыли пароль?
-            </Link>
-          </div>
-        ) : null}
-
-        {showPassword ? (
-          <label className="block">
-            <span className="mb-3 block text-base font-medium text-[var(--text-main)]">
-              Пароль
-            </span>
-            <input
-              className={inputClassName}
-              type="password"
-              name="password"
-              autoComplete={showNameFields ? "new-password" : "current-password"}
-              required
-              minLength={8}
-            />
-          </label>
-        ) : null}
+          </>
+        )}
 
         {state.error ? (
           <p className="rounded-lg border border-red-400/20 bg-red-500/10 px-4 py-3 text-sm text-red-200">
@@ -149,15 +164,21 @@ export function AuthForm({
           type="submit"
           disabled={isPending}
         >
-          {isPending ? "Подождите..." : submitLabel}
+          {isPending ? "Подождите..." : codeRequired ? "Подтвердить код" : submitLabel}
         </button>
+        {codeRequired ? (
+          <button
+            className="text-sm font-medium text-[var(--logo-text)] underline disabled:opacity-70"
+            type="submit"
+            name="restart"
+            value="1"
+            disabled={isPending}
+            formNoValidate
+          >
+            Вернуться и запросить новый код
+          </button>
+        ) : null}
       </form>
-
-      {codeSignInHref ? (
-        <Link href={codeSignInHref} className="mt-6 inline-flex font-medium text-[var(--logo-text)] underline">
-          Войти по коду из письма
-        </Link>
-      ) : null}
 
       <p className="mt-8 text-base text-[var(--text-soft)]">
         {alternateText}{" "}

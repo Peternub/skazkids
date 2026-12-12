@@ -25,9 +25,9 @@ export const accountDetailsSchema = passwordResetRequestSchema.extend({
 
 export const signUpSchema = accountDetailsSchema.extend({ password: passwordSchema });
 
-export const emailCodeSchema = passwordResetRequestSchema.extend({
-  code: z.string().trim().regex(/^\d{6}$/u, "Введите шесть цифр из письма")
-});
+export const verificationCodeSchema = z.string().trim().regex(/^\d{6}$/u, "Введите шесть цифр из письма");
+
+export const emailCodeSchema = passwordResetRequestSchema.extend({ code: verificationCodeSchema });
 
 export const updatePasswordSchema = emailCodeSchema
   .extend({

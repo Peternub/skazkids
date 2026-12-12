@@ -10,7 +10,7 @@ type AuthActionState = {
 
 type EmailCodeFormProps = {
   action: (state: AuthActionState, formData: FormData) => Promise<AuthActionState>;
-  mode: "request" | "update" | "login";
+  mode: "request" | "update";
   email?: string;
 };
 
@@ -19,8 +19,7 @@ const fieldClassName =
 
 const labels = {
   request: "Отправить код",
-  update: "Подтвердить и сохранить пароль",
-  login: "Войти"
+  update: "Подтвердить и сохранить пароль"
 };
 
 export function EmailCodeForm({ action, mode, email }: EmailCodeFormProps) {

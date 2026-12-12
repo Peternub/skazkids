@@ -1,6 +1,5 @@
-import { signIn } from "@/app/actions/auth";
+import { hasPendingAuthCode, signIn } from "@/app/actions/auth";
 import { AuthForm } from "@/components/auth/auth-form";
-import { isAuthEmailEnabled } from "@/lib/auth/config";
 
 export const dynamic = "force-dynamic";
 
@@ -32,7 +31,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         initialError={initialError}
         initialSuccess={password === "confirmed" ? "Email подтверждён. Войдите с новым паролем." : undefined}
         recoveryHref="/auth/forgot-password"
-        codeSignInHref={isAuthEmailEnabled() ? "/auth/login/code" : undefined}
+        initialCodeRequired={await hasPendingAuthCode("login")}
       />
     </main>
   );
