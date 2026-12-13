@@ -84,7 +84,7 @@
   color: #321c0c;
 }
 
-.parchment::before {
+.parchment::after {
   position: absolute;
   z-index: -1;
   inset: -1.8rem -0.65rem -1.7rem;
