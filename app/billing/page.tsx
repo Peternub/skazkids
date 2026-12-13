@@ -2,7 +2,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { cancelAutoRenewal } from "@/app/actions/checkout";
 import { SeriesSubscriptionNotice } from "@/components/billing/series-subscription-notice";
-import { HouseSection } from "@/components/dashboard/house-section";
 import { PricingTabs } from "@/components/site/pricing-tabs";
 import { SERIES_CREATION_NOTICE } from "@/lib/billing/series-access";
 import {
@@ -11,6 +10,7 @@ import {
 } from "@/lib/data/billing";
 import { requireUser } from "@/lib/auth/server";
 import { getSeriesCreationAccess } from "@/lib/payments/series-access";
+import styles from "./billing.module.css";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +22,21 @@ const statusLabels: Record<string, string> = {
   pending: "Ожидает подключения"
 };
 
+const dateFormat = new Intl.DateTimeFormat("ru-RU", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "Europe/Moscow"
+});
+
+const seriesCountLabels: Record<string, string> = {
+  one: "серия создана",
+  few: "серии создано",
+  many: "серий создано",
+  other: "серий создано"
+};
+const pluralRules = new Intl.PluralRules("ru-RU");
+
 function getPlan(relation: unknown): SubscriptionPlanPreview | null {
   const value = Array.isArray(relation) ? relation[0] : relation;
 
@@ -30,18 +45,6 @@ function getPlan(relation: unknown): SubscriptionPlanPreview | null {
   }
 
   return value as SubscriptionPlanPreview;
-}
-
-function formatDate(value: string | null) {
-  if (!value) {
-    return "Не указана";
-  }
-
-  return new Intl.DateTimeFormat("ru-RU", {
-    day: "numeric",
-    month: "long",
-    year: "numeric"
-  }).format(new Date(value));
 }
 
 type BillingPageProps = {
@@ -58,44 +61,50 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
 
   const { subscription, storiesUsed } = await getBillingOverview(user.id);
   const plan = getPlan(subscription?.subscription_plans);
-  const usedCount = storiesUsed;
-  const storiesLimit = plan?.stories_limit ?? 0;
-  const usagePercent = storiesLimit > 0 ? Math.min((usedCount / storiesLimit) * 100, 100) : 0;
+  const isUnlimited = plan ? plan.is_unlimited || plan.stories_limit <= 0 : false;
+  const countLabel = seriesCountLabels[pluralRules.select(storiesUsed)] ?? seriesCountLabels.other;
 
   return (
-    <HouseSection
-      room="study"
-      title="Тариф и управление тарифом"
-    >
-      {showAccessNotice ? <SeriesSubscriptionNotice /> : null}
-      {params.notice === "renewal-off" ? <p role="status" className="house-panel">Автопродление отключено. Оплаченный доступ действует до конца текущего периода.</p> : null}
-      {subscription && plan ? (
-        <section className="billing-current-plan" aria-labelledby="current-plan-title">
-            <>
-              <div className="billing-current-plan__topline">
-                <div>
-                  <p>Текущий тариф</p>
-                  <h2 id="current-plan-title">{plan.name}</h2>
-                </div>
-                <span className={`billing-status billing-status--${subscription.status}`}>
-                  {statusLabels[subscription.status] ?? subscription.status}
+    <main className={styles.page}>
+      <div className={styles.inner}>
+        <header className={styles.heading}>
+          <Link href="/dashboard" className={styles.back}>
+            <span aria-hidden="true">←</span> Вернуться в дом
+          </Link>
+          <h1>Мой тариф</h1>
+        </header>
+
+        {showAccessNotice && <SeriesSubscriptionNotice />}
+        {params.notice === "renewal-off" && (
+          <p role="status" className={styles.notice}>Автопродление отключено. Оплаченный доступ действует до конца текущего периода.</p>
+        )}
+
+        {subscription && plan ? (
+          <div className={styles.overview}>
+            <section className={`${styles.card} ${styles.plan}`} aria-labelledby="current-plan-title">
+              <div className={styles.planHeading}>
+                <h2 id="current-plan-title">{plan.name}</h2>
+                <span className={styles.status} data-status={subscription.status}>
+                  {statusLabels[subscription.status] ?? "Статус уточняется"}
                 </span>
               </div>
 
-              <div className="billing-current-plan__price">
+              <p className={styles.price}>
                 <strong>{plan.price_rub.toLocaleString("ru-RU")} ₽</strong>
-                <span>в месяц</span>
-              </div>
-              {plan.description ? <p>{plan.description}</p> : null}
+                <span>{plan.billing_period === "once" ? "один раз" : "в месяц"}</span>
+              </p>
+              {plan.description && <p className={styles.description}>{plan.description}</p>}
 
-              <dl className="billing-facts">
+              <dl className={styles.facts}>
                 <div>
-                  <dt>Период начался</dt>
-                  <dd>{formatDate(subscription.started_at)}</dd>
+                  <dt>Подключён</dt>
+                  <dd>{subscription.started_at ? dateFormat.format(new Date(subscription.started_at)) : "Дата не указана"}</dd>
                 </div>
                 <div>
-                  <dt>Доступ до</dt>
-                  <dd>{formatDate(subscription.current_period_end)}</dd>
+                  <dt>Срок доступа</dt>
+                  <dd>{subscription.current_period_end
+                    ? <>До {dateFormat.format(new Date(subscription.current_period_end))}</>
+                    : subscription.status === "active" ? "Бессрочно" : "Срок не указан"}</dd>
                 </div>
                 <div>
                   <dt>Автопродление</dt>
@@ -103,44 +112,46 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
                 </div>
               </dl>
 
-              <div className="billing-usage">
-                <div>
-                  <span>Использование серий</span>
-                  <strong>
-                    {storiesLimit > 0 ? `${usedCount} из ${storiesLimit}` : `${usedCount} · без лимита`}
-                  </strong>
-                </div>
-                <div className="billing-usage__track">
-                  <span style={{ width: storiesLimit > 0 ? `${usagePercent}%` : "100%" }} />
-                </div>
-              </div>
-
-              <div className="billing-current-plan__actions">
-                <Link href="#plans" className="house-primary-button">Изменить тариф</Link>
+              <div className={styles.actions}>
+                <Link href="#plans" className={styles.primary}>Изменить тариф</Link>
                 {subscription.renewal_enabled && (
                   <form action={cancelAutoRenewal}>
-                    <button type="submit" className="house-secondary-button">Отключить автопродление</button>
+                    <button type="submit" className={styles.secondary}>Отключить автопродление</button>
                   </form>
                 )}
               </div>
-            </>
+            </section>
+
+            <section className={`${styles.card} ${styles.usage}`} aria-labelledby="usage-title">
+              <h2 id="usage-title">Использование серий</h2>
+              <p className={styles.count}>
+                <strong>{storiesUsed.toLocaleString("ru-RU")}</strong>
+                <span>{countLabel}</span>
+              </p>
+              {isUnlimited ? (
+                <p className={styles.unlimited}>
+                  <span aria-hidden="true">∞</span> Без лимита
+                </p>
+              ) : (
+                <div className={styles.limited}>
+                  <p>Лимит тарифа — {plan.stories_limit.toLocaleString("ru-RU")}</p>
+                  <progress value={Math.min(storiesUsed, plan.stories_limit)} max={plan.stories_limit} aria-label="Использование лимита серий" />
+                </div>
+              )}
+            </section>
+          </div>
+        ) : (
+          <section className={`${styles.card} ${styles.empty}`} aria-labelledby="current-plan-title">
+            <h2 id="current-plan-title">Подписка пока не подключена</h2>
+            <Link href="#plans" className={styles.primary}>Выбрать тариф</Link>
+          </section>
+        )}
+
+        <section id="plans" className={styles.plans} aria-labelledby="available-plans-title">
+          <h2 id="available-plans-title">Доступные тарифы</h2>
+          <PricingTabs variant="billing" />
         </section>
-      ) : null}
-
-      <a href="#plans" className="billing-plan-pointer">
-        <span>Выберите тариф</span>
-        <svg viewBox="0 0 120 150" aria-hidden="true">
-          <path d="M30 10C100 0 110 75 64 73C22 71 35 36 66 49C101 64 75 109 60 133M42 111L60 133L84 116" />
-        </svg>
-      </a>
-
-      <section id="plans" className="house-panel billing-plans">
-        <div className="billing-plans__heading">
-          <p>Варианты</p>
-          <h2>Доступные тарифы</h2>
-        </div>
-        <PricingTabs variant="billing" />
-      </section>
-    </HouseSection>
+      </div>
+    </main>
   );
 }

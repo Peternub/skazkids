@@ -9,6 +9,8 @@ export type SubscriptionPlanPreview = {
   name: string;
   price_rub: number;
   stories_limit: number;
+  is_unlimited: boolean;
+  billing_period: "month" | "once";
 };
 
 export type SubscriptionPreview = {
@@ -37,7 +39,9 @@ export async function getBillingOverview(userId: string) {
           'name', plan.name,
           'description', plan.description,
           'price_rub', plan.price_rub,
-          'stories_limit', plan.stories_limit
+          'stories_limit', plan.stories_limit,
+          'is_unlimited', plan.is_unlimited,
+          'billing_period', plan.billing_period
         ) as subscription_plans,
         case
           when subscription.started_at is null then 0
@@ -46,6 +50,7 @@ export async function getBillingOverview(userId: string) {
             from public.stories story
             where story.user_id = $1
               and story.created_at >= subscription.started_at
+              and story.status = 'completed'
           )
         end as stories_used
       from public.subscriptions subscription
