@@ -16,6 +16,15 @@ export function getYooKassaConfig(env: Record<string, string | undefined> = proc
   }
 }
 
+export function getYooKassaCheckoutConfig(
+  email: string | null | undefined,
+  env: Record<string, string | undefined> = process.env
+): YooKassaConfig | null {
+  const allowedEmail = env.YOOKASSA_CHECKOUT_EMAIL?.trim().toLowerCase();
+  if (!email || (allowedEmail && email.trim().toLowerCase() !== allowedEmail)) return null;
+  return getYooKassaConfig(env);
+}
+
 export const yooKassaPaymentId = z.string().uuid();
 const paymentSchema = z.object({
   id: yooKassaPaymentId,

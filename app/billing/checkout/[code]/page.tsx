@@ -7,7 +7,7 @@ import { payForPlan } from "@/app/actions/checkout";
 import { getCurrentUser } from "@/lib/auth/server";
 import { PUBLIC_OFFER_URL } from "@/lib/config/legal";
 import { getCheckoutUrl, getMagicPlan } from "@/lib/config/pricing";
-import { areYooKassaRenewalsEnabled, getYooKassaConfig } from "@/lib/payments/yookassa";
+import { areYooKassaRenewalsEnabled, getYooKassaCheckoutConfig } from "@/lib/payments/yookassa";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +17,7 @@ export default async function CheckoutPage({ params }: { params: Promise<{ code:
   if (!plan) notFound();
 
   const user = await getCurrentUser();
-  const config = getYooKassaConfig();
+  const config = getYooKassaCheckoutConfig(user?.email);
   const signIn = `/auth/login?next=${encodeURIComponent(getCheckoutUrl(plan.code))}`;
 
   return (

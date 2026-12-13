@@ -5,14 +5,14 @@ import { ensureUserProfile } from "@/lib/account/ensure-profile";
 import { requireUser } from "@/lib/auth/server";
 import { getMagicPlan } from "@/lib/config/pricing";
 import { beginCheckout, disableAutoRenewal } from "@/lib/payments/checkout";
-import { areYooKassaRenewalsEnabled, getYooKassaConfig } from "@/lib/payments/yookassa";
+import { areYooKassaRenewalsEnabled, getYooKassaCheckoutConfig } from "@/lib/payments/yookassa";
 
 export type CheckoutState = { error?: string };
 
 export async function payForPlan(code: string, _state: CheckoutState, form: FormData): Promise<CheckoutState> {
   const user = await requireUser();
   const plan = getMagicPlan(code);
-  const config = getYooKassaConfig();
+  const config = getYooKassaCheckoutConfig(user.email);
   if (!plan || !config) return { error: "Оплата временно недоступна." };
 
   let result;

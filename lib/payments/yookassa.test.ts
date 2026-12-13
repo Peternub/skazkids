@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { getConfirmationUrl, getYooKassaConfig, isExpectedPayment, YooKassaClient, type YooKassaPayment } from "./yookassa";
+import { getConfirmationUrl, getYooKassaCheckoutConfig, getYooKassaConfig, isExpectedPayment, YooKassaClient, type YooKassaPayment } from "./yookassa";
 
 const id = "ac000000-0000-4000-8000-000000000001";
 const providerId = "ac000000-0000-4000-8000-000000000002";
@@ -38,6 +38,19 @@ describe("приём платежей ЮKassa", () => {
     expect(getConfirmationUrl({ ...payment, confirmation: { confirmation_url: "https://yoomoney.ru/pay" } })).toBe("https://yoomoney.ru/pay");
     expect(getConfirmationUrl({ ...payment, confirmation: { confirmation_url: "https://yoomoney.ru.example/pay" } })).toBe(null);
     expect(getYooKassaConfig({ YOOKASSA_SHOP_ID: "12345", YOOKASSA_SECRET_KEY: "key" })).toBe(null);
+  });
+
+  test("ограничение пробного запуска действует при создании платежа, сохраняя проверку уведомлений", () => {
+    const env = {
+      YOOKASSA_ENABLED: "true", YOOKASSA_MODE: "live", YOOKASSA_SHOP_ID: "12345",
+      YOOKASSA_SECRET_KEY: "fake-demo-key", BETTER_AUTH_URL: "https://skazkids.ru",
+      YOOKASSA_CHECKOUT_EMAIL: "owner@example.com"
+    };
+    expect(getYooKassaCheckoutConfig("OWNER@example.com", env)?.shopId).toBe("12345");
+    expect(getYooKassaCheckoutConfig("customer@example.com", env)).toBe(null);
+    expect(getYooKassaCheckoutConfig(null, env)).toBe(null);
+    expect(getYooKassaConfig(env)?.shopId).toBe("12345");
+    expect(getYooKassaCheckoutConfig("customer@example.com", { ...env, YOOKASSA_CHECKOUT_EMAIL: "" })?.shopId).toBe("12345");
   });
 
   test("передаёт согласие на сохранение способа и использует сохранённый способ при продлении", async () => {
