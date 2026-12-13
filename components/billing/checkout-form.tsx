@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import type { CheckoutState } from "@/app/actions/checkout";
+import styles from "./payment-panel.module.css";
 
 export function CheckoutForm({ action, renewalPrice }: {
   action: (state: CheckoutState, data: FormData) => Promise<CheckoutState>;
@@ -17,7 +18,7 @@ export function CheckoutForm({ action, renewalPrice }: {
           <span>Согласен на автопродление за {renewalPrice} ₽ в месяц. Перед списанием придёт письмо. Отключить автопродление и убрать сохранённый способ оплаты можно в разделе «Тариф».</span>
         </label>
       )}
-      <button type="submit" disabled={pending} className="house-primary-button disabled:opacity-60">
+      <button type="submit" disabled={pending} className={styles.action}>
         {pending ? "Открываем оплату…" : "Перейти к оплате"}
       </button>
     </form>

@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CheckoutForm } from "@/components/billing/checkout-form";
+import { PaymentPanel } from "@/components/billing/payment-panel";
+import styles from "@/components/billing/payment-panel.module.css";
 import { StarterOfferButton } from "@/components/billing/starter-offer-button";
-import { HouseSection } from "@/components/dashboard/house-section";
 import { payForPlan } from "@/app/actions/checkout";
 import { getCurrentUser } from "@/lib/auth/server";
 import { PUBLIC_OFFER_URL } from "@/lib/config/legal";
@@ -19,27 +20,36 @@ export default async function CheckoutPage({ params }: { params: Promise<{ code:
   const user = await getCurrentUser();
   const config = getYooKassaCheckoutConfig(user?.email);
   const signIn = `/auth/login?next=${encodeURIComponent(getCheckoutUrl(plan.code))}`;
+  const isOneTime = plan.billingPeriod === "once";
 
   return (
-    <HouseSection room="study" title={plan.name}>
-      <section className="house-panel space-y-5">
-        <p>{plan.description}</p>
-        <p className="text-3xl font-semibold">{plan.priceMonthly} ₽ {plan.billingPeriod === "once" ? "один раз" : "за месяц"}</p>
-        {config?.test ? <p>Тестовая оплата. Доступ к сказкам при тестовой покупке не меняется.</p> : null}
-        {!user ? (
-          <Link className="house-primary-button" href={signIn}>Войти для оформления</Link>
-        ) : config ? (
-          <CheckoutForm action={payForPlan.bind(null, plan.code)}
-            renewalPrice={plan.billingPeriod === "month" && areYooKassaRenewalsEnabled() ? plan.priceMonthly : undefined}
-          />
-        ) : plan.billingPeriod === "once" ? (
-          <StarterOfferButton />
-        ) : <p>Оплата тарифа пока недоступна.</p>}
-        {(config || !user || plan.billingPeriod === "month") && (
-          <Link className="block text-sm underline" href={PUBLIC_OFFER_URL} target="_blank" rel="noopener">Публичная оферта</Link>
-        )}
-        <Link className="block text-sm underline" href="/billing#plans">Все тарифы</Link>
-      </section>
-    </HouseSection>
+    <PaymentPanel title={plan.name} guest={!user}>
+      <p className={styles.description}>
+        {isOneTime ? "Персональная сказка, в которой ваш ребёнок — главный герой." : plan.description}
+      </p>
+      <p className={styles.feature}>
+        <span className={styles.book} aria-hidden="true" />
+        {plan.features[0]}
+      </p>
+      <p className={styles.price}>
+        <strong>{plan.priceMonthly} ₽</strong>
+        <span>{isOneTime ? "Разовый платёж" : "За месяц"}</span>
+      </p>
+      {config?.test ? <p className={styles.notice}>Тестовая оплата без выдачи доступа к сказкам.</p> : null}
+      {!user ? (
+        <Link className={styles.action} href={signIn}>Войти для оформления</Link>
+      ) : config ? (
+        <CheckoutForm
+          action={payForPlan.bind(null, plan.code)}
+          renewalPrice={!isOneTime && areYooKassaRenewalsEnabled() ? plan.priceMonthly : undefined}
+        />
+      ) : isOneTime ? (
+        <StarterOfferButton />
+      ) : <p className={styles.notice}>Оплата тарифа пока недоступна.</p>}
+      <div className={styles.links}>
+        <Link href={PUBLIC_OFFER_URL} target="_blank" rel="noopener">Публичная оферта</Link>
+        <Link href={user ? "/billing#plans" : "/#pricing"}>Все тарифы</Link>
+      </div>
+    </PaymentPanel>
   );
 }
