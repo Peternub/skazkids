@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { HouseSection } from "@/components/dashboard/house-section";
-import { SeriesTree, type TreeEpisode } from "@/components/stories/series-tree";
+import { SeriesTree } from "@/components/stories/series-tree";
 import { listSeriesByUser, type SeriesPreview } from "@/lib/data/series";
 import { requireUser } from "@/lib/auth/server";
+import styles from "./library.module.css";
 
 export const dynamic = "force-dynamic";
 
@@ -31,116 +31,116 @@ export default async function SeriesPage({ searchParams }: SeriesPageProps) {
   const completedSeries = seriesItems.filter(isComplete);
   const currentSeries =
     activeSeries.find((series) => series.id === params.series) ?? activeSeries[0] ?? null;
+  const episodes = currentSeries ? getCompletedEpisodes(currentSeries) : [];
 
   return (
-    <HouseSection
-      room="cinema"
-      title="Библиотека сериалов и серий"
-      actions={
-        <>
+    <main className={styles.page}>
+      <div className={styles.inner}>
+        <header className={styles.heading}>
+          <div>
+            <Link href="/dashboard" className={styles.back}>
+              <span aria-hidden="true">←</span> Вернуться в дом
+            </Link>
+            <h1>Библиотека</h1>
+          </div>
           <Link
             href={showCompleted ? "/series" : "/series?view=completed"}
-            className="house-secondary-button series-collection-button"
+            className={styles.collectionLink}
           >
             {showCompleted ? "Текущий сериал" : `Коллекция · ${completedSeries.length}`}
           </Link>
-          <Link href="/series/new" className="house-primary-button series-header-create-button">Создать сериал</Link>
-        </>
-      }
-    >
-      {showCompleted ? (
-        <section className="tree-collection" aria-labelledby="tree-collection-title">
-          <div className="tree-section-heading">
-            <div>
-              <p>Коллекция</p>
-              <h2 id="tree-collection-title">Завершённые сериалы</h2>
-            </div>
-            <span>{completedSeries.length}</span>
-          </div>
-
-          {completedSeries.length > 0 ? (
-            <div className="tree-collection__grid">
-              {completedSeries.map((series) => (
-                <article key={series.id} className="tree-collection-card">
-                  <SeriesTree
-                    compact
-                    title={series.title}
-                    plannedEpisodes={getPlannedEpisodes(series)}
-                    episodes={getCompletedEpisodes(series)}
-                  />
-                  <div className="tree-collection-card__copy">
-                    <span>Завершён</span>
-                    <h3>{series.title}</h3>
-                    <p>{getPlannedEpisodes(series)} серий</p>
-                    <Link href={`/series/${series.id}`}>Открыть сериал</Link>
-                  </div>
-                </article>
-              ))}
-            </div>
-          ) : (
-            <div className="tree-library-empty">
-              <h2>Коллекция пока пуста</h2>
-              <p>Завершённые деревья появятся здесь.</p>
-              <Link href="/series" className="house-primary-button">К текущему сериалу</Link>
-            </div>
-          )}
-        </section>
-      ) : currentSeries ? (
-        <>
-          {activeSeries.length > 1 ? (
-            <nav className="tree-active-list" aria-label="Сериалы в работе">
-              <span>В работе</span>
-              {activeSeries.map((series) => (
-                <Link
-                  key={series.id}
-                  href={`/series?series=${series.id}`}
-                  aria-current={series.id === currentSeries.id ? "page" : undefined}
-                >
-                  {series.title}
-                </Link>
-              ))}
-            </nav>
-          ) : null}
-
-          <section className="tree-current" aria-labelledby="current-series-title">
-            <header className="tree-current__header">
-              <div>
-                <p>Текущий сериал · {currentSeries.children?.[0]?.name ?? "Личная история"}</p>
-                <h2 id="current-series-title">{currentSeries.title}</h2>
+        </header>
+        {showCompleted ? (
+          <section className={styles.collection} aria-labelledby="tree-collection-title">
+            <h2 id="tree-collection-title">Завершённые сериалы</h2>
+            {completedSeries.length ? (
+              <div className={styles.collectionGrid}>
+                {completedSeries.map((series) => (
+                  <article key={series.id} className={styles.collectionCard}>
+                    <SeriesTree
+                      compact
+                      title={series.title}
+                      plannedEpisodes={getPlannedEpisodes(series)}
+                      episodes={getCompletedEpisodes(series)}
+                    />
+                    <div className={styles.collectionCopy}>
+                      <h3>{series.title}</h3>
+                      <p>{getPlannedEpisodes(series)} серий</p>
+                      <Link href={`/series/${series.id}`}>Открыть сериал</Link>
+                    </div>
+                  </article>
+                ))}
               </div>
-              <div className="tree-progress" aria-label="Прогресс сериала">
-                <strong>{getCompletedEpisodes(currentSeries).length}</strong>
-                <span>из {getPlannedEpisodes(currentSeries)} серий</span>
+            ) : (
+              <div className={styles.empty}>
+                <p>Коллекция пока пуста.</p>
+                <Link href="/series" className={styles.primary}>К текущему сериалу</Link>
               </div>
-            </header>
-
-            <SeriesTree
-              title={currentSeries.title}
-              plannedEpisodes={getPlannedEpisodes(currentSeries)}
-              episodes={getCompletedEpisodes(currentSeries)}
-            />
-
-            <footer className="tree-current__footer">
-              <span>{getPlannedEpisodes(currentSeries) - getCompletedEpisodes(currentSeries).length} ветвей ждут продолжения</span>
-              <Link href={`/series/${currentSeries.id}`} className="house-primary-button">
-                Новая серия
-              </Link>
-            </footer>
+            )}
           </section>
-        </>
-      ) : (
-        <section className="tree-library-empty">
-          <div className="tree-library-empty__seed" aria-hidden="true"><span /></div>
-          <h2>{completedSeries.length > 0 ? "Все сериалы завершены" : "Посадите первое дерево"}</h2>
-          <p>{completedSeries.length > 0 ? "Создайте новый сериал или откройте коллекцию." : "Выберите 8–16 серий — столько ветвей появится у дерева."}</p>
-          <div>
-            <Link href="/series/new" className="house-primary-button">Создать сериал</Link>
-            {completedSeries.length > 0 ? (
-              <Link href="/series?view=completed" className="house-secondary-button">Открыть коллекцию</Link>
+        ) : currentSeries ? (
+          <>
+            {activeSeries.length > 1 ? (
+              <nav className={styles.switcher} aria-label="Сериалы в работе">
+                {activeSeries.map((series) => (
+                  <Link
+                    key={series.id}
+                    href={`/series?series=${series.id}`}
+                    aria-current={series.id === currentSeries.id ? "page" : undefined}
+                  >
+                    {series.title}
+                  </Link>
+                ))}
+              </nav>
             ) : null}
-          </div>
-        </section>
-      )}
-    </HouseSection>
+
+            <section className={styles.current} aria-labelledby="current-series-title">
+              <SeriesTree
+                title={currentSeries.title}
+                plannedEpisodes={getPlannedEpisodes(currentSeries)}
+                episodes={episodes}
+              />
+              <div className={styles.currentCopy}>
+                <header className={styles.currentHeading}>
+                  <p className={styles.eyebrow}>Текущий сериал</p>
+                  <h2 id="current-series-title">{currentSeries.title}</h2>
+                  <p className={styles.progress}>{episodes.length} из {getPlannedEpisodes(currentSeries)} серий</p>
+                </header>
+
+                {episodes.length ? (
+                  <ol className={styles.episodes} aria-label="Готовые серии">
+                    {episodes.map((episode, index) => {
+                      const number = episode.episode_number ?? index + 1;
+                      return (
+                        <li key={episode.id}>
+                          <Link href={`/stories/${episode.id}`} prefetch={false} className={styles.episode}>
+                            <span className={styles.episodeNumber}>{number}</span>
+                            <span>{episode.title ?? `Серия ${number}`}</span>
+                            <span className={styles.chevron} aria-hidden="true" />
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                ) : null}
+                <Link href={`/series/${currentSeries.id}#new-episode`} className={styles.primary}>
+                  Новая серия
+                </Link>
+              </div>
+            </section>
+          </>
+        ) : (
+          <section className={styles.empty}>
+            <h2>{completedSeries.length > 0 ? "Все сериалы завершены" : "Здесь появятся ваши сериалы"}</h2>
+            <div>
+              <Link href="/series/new" className={styles.primary}>Создать сериал</Link>
+              {completedSeries.length > 0 ? (
+                <Link href="/series?view=completed" className={styles.collectionLink}>Открыть коллекцию</Link>
+              ) : null}
+            </div>
+          </section>
+        )}
+      </div>
+    </main>
   );
 }

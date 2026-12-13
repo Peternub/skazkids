@@ -75,7 +75,7 @@ export default async function SeriesDetailsPage({ params }: SeriesDetailsPagePro
           </div>
         </section>
 
-        <aside className="h-fit rounded-lg border border-[var(--border-soft)] bg-[var(--surface-primary)] p-6">
+        <aside id="new-episode" className="h-fit scroll-mt-24 rounded-lg border border-[var(--border-soft)] bg-[var(--surface-primary)] p-6">
           {isComplete ? (
             <>
               <h2 className="text-xl font-semibold text-[var(--text-main)]">Сериал завершён</h2>
