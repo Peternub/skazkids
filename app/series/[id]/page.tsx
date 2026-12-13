@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { randomUUID } from "node:crypto";
 import { notFound } from "next/navigation";
@@ -10,6 +11,7 @@ import { SeriesEpisodeForm } from "@/components/stories/series-episode-form";
 import { findSeriesDetailsByUser } from "@/lib/data/series";
 import { stripSeriesEpisodePlan } from "@/lib/stories/series-plan";
 import { requireUser } from "@/lib/auth/server";
+import styles from "./episode.module.css";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +24,11 @@ export default async function SeriesDetailsPage({ params }: SeriesDetailsPagePro
 
   if (!series) notFound();
 
+  const child = series.children[0];
+  const isGirl = child?.gender === "girl";
+  const premise = stripSeriesEpisodePlan(series.premise)
+    .replace(/^Основная идея: /, "")
+    .replace(/^Постоянные герои: /m, "Герои: ");
   const completedEpisodes = episodes.filter((episode) => episode.status === "completed");
   const unfinishedEpisode = episodes.find((episode) => episode.status !== "completed");
   const episodesCount = completedEpisodes.length;
@@ -32,91 +39,102 @@ export default async function SeriesDetailsPage({ params }: SeriesDetailsPagePro
     new Date(unfinishedEpisode.generation_started_at).getTime() < Date.now() - 10 * 60 * 1000;
 
   return (
-    <main className="mx-auto min-h-screen w-full max-w-5xl px-4 py-6 sm:px-10 sm:py-10">
-      <Link href="/series" className="text-sm font-medium text-[var(--logo-text)]">Назад к сериалам</Link>
-      <header className="mt-6 border-b border-[var(--border-soft)] pb-8">
-        <p className="text-sm uppercase tracking-[0.2em] text-[var(--logo-text)]">Сериал для {series.children?.[0]?.name}</p>
-        <h1 className="mt-2 break-words text-3xl font-semibold text-[var(--text-main)] sm:text-4xl">{series.title}</h1>
-        <p className="mt-4 max-w-3xl whitespace-pre-line leading-7 text-[var(--text-soft)]">{stripSeriesEpisodePlan(series.premise)}</p>
-      </header>
-
-      <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_22rem]">
-        <section>
-          <h2 className="text-2xl font-semibold text-[var(--text-main)]">Все серии</h2>
-          <div className="mt-4 grid gap-3">
-            {episodes.map((episode) => {
-              const content = (
-                <>
-                  <p className="text-xs text-[var(--logo-text)]">Серия {episode.episode_number}</p>
-                  <p className="mt-1 font-semibold text-[var(--text-main)]">
-                    {episode.title ?? (episode.status === "failed" ? "Не удалось создать" : "Создаётся...")}
-                  </p>
-                </>
-              );
-
-              return episode.status === "completed" ? (
-                <Link
-                  key={episode.id}
-                  href={`/stories/${episode.id}`}
-                  className="rounded-lg border border-[var(--border-soft)] bg-[var(--surface-card)] p-5 hover:border-[var(--border-strong)]"
-                >
-                  {content}
-                </Link>
-              ) : (
-                <article
-                  key={episode.id}
-                  className="rounded-lg border border-[var(--border-soft)] bg-[var(--surface-card)] p-5"
-                >
-                  {content}
-                </article>
-              );
-            })}
-            {episodes.length === 0 ? <p className="text-sm text-[var(--text-soft)]">Первая серия еще не создана.</p> : null}
+    <main className={styles.page}>
+      <div className={styles.inner}>
+        <Link href="/series" className={styles.back}><span aria-hidden="true">‹</span> Назад к сериалам</Link>
+        <header className={styles.hero}>
+          <div className={styles.art}>
+            <Image
+              src={isGirl ? "/series/workshop-girl.webp" : "/series/workshop-boy.webp"}
+              alt=""
+              fill
+              priority
+              unoptimized
+            />
           </div>
-        </section>
+          <div className={styles.intro}>
+            <p className={styles.eyebrow}>{isGirl ? "Главная героиня" : "Главный герой"} · {child?.name}</p>
+            <h1>{series.title}</h1>
+            <div className={styles.progress}>
+              <span>{episodesCount} из {plannedEpisodes} серий</span>
+              <progress aria-label="Прогресс сериала" value={Math.min(episodesCount, plannedEpisodes)} max={plannedEpisodes} />
+            </div>
+            {premise ? <p className={styles.premise}>{premise}</p> : null}
+          </div>
+        </header>
 
-        <aside id="new-episode" className="h-fit scroll-mt-24 rounded-lg border border-[var(--border-soft)] bg-[var(--surface-primary)] p-6">
-          {isComplete ? (
-            <>
-              <h2 className="text-xl font-semibold text-[var(--text-main)]">Сериал завершён</h2>
-              <p className="mt-2 text-sm leading-6 text-[var(--text-soft)]">Все {plannedEpisodes} серий готовы.</p>
-              <Link href="/series?view=completed" className="house-primary-button mt-5">Открыть коллекцию</Link>
-            </>
-          ) : unfinishedEpisode ? (
-            <>
-              <h2 className="text-xl font-semibold text-[var(--text-main)]">
-                Серия {unfinishedEpisode.episode_number} из {plannedEpisodes}
-              </h2>
-              <p className="mt-2 text-sm leading-6 text-[var(--text-soft)]">
-                {unfinishedEpisode.status === "failed"
-                  ? unfinishedEpisode.error_message ?? "Генерация прервалась."
-                  : "Серия сохранена и продолжит создаваться после перезагрузки."}
-              </p>
-              <div className="mt-5">
-                <GenerationRecovery
-                  action={resumeStoryGeneration}
-                  autoStart={unfinishedEpisode.status === "pending" || generationIsStale}
-                  status={unfinishedEpisode.status}
-                  storyId={unfinishedEpisode.id}
-                />
-              </div>
-            </>
-          ) : (
-            <>
-              <h2 className="text-xl font-semibold text-[var(--text-main)]">Серия {episodesCount + 1} из {plannedEpisodes}</h2>
-              <p className="mt-2 text-sm leading-6 text-[var(--text-soft)]">Можно ничего не писать: система сама продолжит сериал по памяти.</p>
-              <div className="mt-5">
-                <SeriesEpisodeForm
-                  action={createSeriesEpisode}
-                  childId={series.child_id}
-                  generationKey={randomUUID()}
-                  seriesId={series.id}
-                  hasEpisodes={episodesCount > 0}
-                />
-              </div>
-            </>
-          )}
-        </aside>
+        <div className={styles.columns}>
+          <aside id="new-episode" className={styles.panel}>
+            {isComplete ? (
+              <>
+                <h2>Сериал завершён</h2>
+                <p>Все {plannedEpisodes} серий готовы.</p>
+                <Link href="/series?view=completed" className={`${styles.primary} mt-5`}>Открыть коллекцию</Link>
+              </>
+            ) : unfinishedEpisode ? (
+              <>
+                <h2>
+                  Серия {unfinishedEpisode.episode_number} из {plannedEpisodes}
+                </h2>
+                <p>
+                  {unfinishedEpisode.status === "failed"
+                    ? unfinishedEpisode.error_message ?? "Генерация прервалась."
+                    : "Серия сохранена и продолжит создаваться после перезагрузки."}
+                </p>
+                <div className="mt-5">
+                  <GenerationRecovery
+                    action={resumeStoryGeneration}
+                    autoStart={unfinishedEpisode.status === "pending" || generationIsStale}
+                    status={unfinishedEpisode.status}
+                    storyId={unfinishedEpisode.id}
+                  />
+                </div>
+              </>
+            ) : (
+              <>
+                <h2>Серия {episodesCount + 1} из {plannedEpisodes}</h2>
+                <p>Сериал продолжится по сюжету, даже если оставить поле пустым.</p>
+                <div className="mt-5">
+                  <SeriesEpisodeForm
+                    action={createSeriesEpisode}
+                    childId={series.child_id}
+                    generationKey={randomUUID()}
+                    seriesId={series.id}
+                    hasEpisodes={episodesCount > 0}
+                  />
+                </div>
+              </>
+            )}
+          </aside>
+
+          <section className={styles.list} aria-labelledby="episode-list-title">
+            <h2 id="episode-list-title">Все серии</h2>
+            {episodes.length ? (
+              <ol>
+                {episodes.map((episode, index) => {
+                  const content = (
+                    <>
+                      <span className={styles.number}>{episode.episode_number ?? index + 1}</span>
+                      <span>{episode.title ?? (episode.status === "failed" ? "Не удалось создать" : "Создаётся…")}</span>
+                    </>
+                  );
+
+                  return (
+                    <li key={episode.id}>
+                      {episode.status === "completed" ? (
+                        <Link href={`/stories/${episode.id}`} className={styles.row} prefetch={false}>
+                          {content}<span className={styles.chevron} aria-hidden="true" />
+                        </Link>
+                      ) : (
+                        <div className={styles.row}>{content}</div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ol>
+            ) : <p>Первая серия ещё не создана.</p>}
+          </section>
+        </div>
       </div>
     </main>
   );

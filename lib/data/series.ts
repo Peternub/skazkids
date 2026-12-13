@@ -1,6 +1,7 @@
 import "server-only";
 
 import { queryDatabase } from "@/lib/db/client";
+import type { ChildRecord } from "@/lib/types/database";
 
 export type SeriesEpisodePreview = {
   id: string;
@@ -21,7 +22,7 @@ export type SeriesPreview = {
 };
 
 export type SeriesDetails = {
-  children: Array<{ name: string }>;
+  children: Array<Pick<ChildRecord, "name" | "gender">>;
   id: string;
   child_id: string;
   title: string;
@@ -85,7 +86,7 @@ export async function findSeriesDetailsByUser(userId: string, seriesId: string) 
           series.premise,
           series.planned_episodes,
           series.status,
-          jsonb_build_array(jsonb_build_object('name', child.name)) as children
+          jsonb_build_array(jsonb_build_object('name', child.name, 'gender', child.gender)) as children
         from public.story_series series
         join public.children child
           on child.id = series.child_id and child.user_id = $1
