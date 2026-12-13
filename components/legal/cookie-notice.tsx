@@ -32,7 +32,7 @@ export function CookieNotice() {
   return (
     <aside
       aria-label="Уведомление о файлах cookie"
-      className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-3xl flex-col gap-3 rounded-xl border border-[var(--border-strong)] bg-[var(--surface-primary)] p-4 text-sm text-[var(--text-main)] shadow-lg sm:flex-row sm:items-center sm:justify-between sm:px-5"
+      className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[90] mx-auto flex max-h-[calc(100dvh-2rem)] max-w-3xl flex-col gap-3 overflow-y-auto rounded-xl border border-[var(--border-strong)] bg-[var(--surface-primary)] p-4 text-sm text-[var(--text-main)] shadow-lg sm:flex-row sm:items-center sm:justify-between sm:px-5"
     >
       <div className="space-y-2">
         <p>Используем технические cookie для входа и работы личного кабинета.</p>
@@ -44,7 +44,7 @@ export function CookieNotice() {
       <button
         type="button"
         onClick={dismiss}
-        className="self-start rounded-lg bg-[var(--button-dark)] px-4 py-2 font-semibold text-[var(--button-dark-text)] hover:opacity-90 sm:self-auto"
+        className="min-h-11 w-full shrink-0 rounded-lg bg-[var(--button-dark)] px-4 py-2 font-semibold text-[var(--button-dark-text)] hover:opacity-90 sm:w-auto"
       >
         Понятно
       </button>
