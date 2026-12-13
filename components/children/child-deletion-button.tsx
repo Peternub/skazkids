@@ -3,7 +3,7 @@
 import { useActionState, useId, useRef } from "react";
 import { submitChildDeletion } from "@/app/actions/children";
 
-export function ChildDeletionButton({ childId }: { childId: string }) {
+export function ChildDeletionButton({ childId, className }: { childId: string; className: string }) {
   const [state, action, isPending] = useActionState(submitChildDeletion, {});
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -13,9 +13,12 @@ export function ChildDeletionButton({ childId }: { childId: string }) {
     <>
       <button
         type="button"
-        className="family-profile__delete"
+        className={className}
         onClick={() => dialogRef.current?.showModal()}
       >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M4 6h16M9 6V3h6v3m3 0-1 15H7L6 6m4 4v7m4-7v7" />
+        </svg>
         Удалить профиль
       </button>
       <dialog
