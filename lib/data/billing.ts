@@ -71,34 +71,23 @@ export async function getBillingOverview(userId: string) {
   return { subscription, storiesUsed };
 }
 
-export async function hasActiveSubscription(userId: string) {
-  const result = await queryDatabase<{ has_access: boolean }>(
-    `
-      select exists (
-        select 1
-        from public.subscriptions subscription
-        join public.subscription_plans plan on plan.id = subscription.plan_id
-        where subscription.user_id = $1
-          and subscription.status = 'active'
-          and plan.is_active = true
-          and (
-            subscription.current_period_end is null
-            or subscription.current_period_end > now()
-          )
-      ) as has_access
-    `,
+export async function getMonthlyEpisodeAccess(userId: string) {
+  const { rows } = await queryDatabase<{ standard: boolean; premium: boolean }>(
+    `select public.has_monthly_episode_access($1, false) as standard,
+            public.has_monthly_episode_access($1, true) as premium`,
     [userId]
   );
 
-  return result.rows[0]?.has_access ?? false;
+  return rows[0] ?? { standard: false, premium: false };
 }
 
-export async function getEpisodePackBalance(userId: string) {
-  const { rows } = await queryDatabase<{ episode_pack_balance: number }>(
-    "select episode_pack_balance from public.profiles where id = $1",
+export async function getEpisodePackBalances(userId: string) {
+  const { rows } = await queryDatabase<{ standard: number; premium: number }>(
+    `select episode_pack_balance as standard, premium_episode_pack_balance as premium
+     from public.profiles where id = $1`,
     [userId]
   );
-  return rows[0]?.episode_pack_balance ?? 0;
+  return rows[0] ?? { standard: 0, premium: 0 };
 }
 
 export async function getStarterOfferRecord(userId: string) {

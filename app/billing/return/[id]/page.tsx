@@ -32,7 +32,9 @@ export default async function PaymentReturnPage({ params }: { params: Promise<{ 
         {succeeded ? (checkout.is_test
           ? "Тестовая оплата прошла успешно."
           : checkout.package_episodes !== null
-            ? "Купленные серии добавлены на семейный баланс."
+            ? checkout.package_premium
+              ? "Премиум-серии добавлены на семейный баланс."
+              : "Купленные серии добавлены на семейный баланс."
             : "Доступ к оплаченному тарифу открыт.")
           : canceled ? "Можно вернуться к тарифу и попробовать ещё раз."
             : "Когда ЮKassa подтвердит платёж, здесь появится результат."}

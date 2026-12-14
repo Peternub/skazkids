@@ -1,24 +1,25 @@
 import "server-only";
 
 import { canCreateSeries } from "@/lib/billing/series-access";
-import { getEpisodePackBalance, hasActiveSubscription } from "@/lib/data/billing";
+import { getEpisodePackBalances, getMonthlyEpisodeAccess } from "@/lib/data/billing";
 import { getStarterOfferStatus } from "@/lib/payments/starter-offer";
 
 export async function getSeriesCreationAccess(userId: string) {
-  const [activeSubscription, starterOfferStatus, episodePackBalance] = await Promise.all([
-    hasActiveSubscription(userId),
+  const [monthlyAccess, starterOfferStatus, balances] = await Promise.all([
+    getMonthlyEpisodeAccess(userId),
     getStarterOfferStatus(userId),
-    getEpisodePackBalance(userId)
+    getEpisodePackBalances(userId)
   ]);
 
   return {
     allowed: canCreateSeries({
-      hasActiveSubscription: activeSubscription,
+      hasActiveSubscription: monthlyAccess.standard,
       starterOfferStatus,
-      episodePackBalance
+      episodePackBalance: balances.standard + balances.premium
     }),
     starterOfferStatus,
-    episodePackBalance,
-    activeSubscription
+    balances,
+    allowsStandard: monthlyAccess.standard || balances.standard > 0,
+    allowsPremium: monthlyAccess.premium || balances.premium > 0
   };
 }

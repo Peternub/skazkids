@@ -13,6 +13,7 @@ export type MagicPlan = {
   tone: MagicPlanTone;
   highlight?: boolean;
   packageEpisodes?: number;
+  retired?: boolean;
 };
 
 const existingPlans: MagicPlan[] = [
@@ -74,31 +75,56 @@ const packagePrices = [
   [100, 840]
 ] as const;
 
-const episodePackages = packagePrices.map(([count, price]): MagicPlan => {
+function episodePackage(code: string, count: number, price: number, model: MagicPlanModel): MagicPlan {
   const name = count === 3 ? "3 серии" : `${count} серий`;
   return {
     billingPeriod: "once",
-    code: `series-pack-${count}`,
+    code,
     name,
     priceMonthly: price,
-    model: "plus",
-    subtitle: "Пакет серий",
-    description: "Создавайте текстовые серии для любого детского профиля с общего баланса.",
+    model,
+    subtitle: model === "premium" ? "Премиум-генерация" : "Пакет серий",
+    description: model === "premium"
+      ? "Серии с премиальной моделью генерации для любого профиля ребёнка."
+      : "Создавайте текстовые серии для любого детского профиля с общего баланса.",
     features: [`${name} на семейный баланс`, "Разовый платёж"],
-    tone: count === 30 ? "premium" : "standard",
+    tone: "standard",
     packageEpisodes: count
   };
-});
+}
 
-export const featuredPlans = [
-  existingPlans[0],
-  ...episodePackages.filter((plan) => plan.packageEpisodes === 10 || plan.packageEpisodes === 30),
+const retiredPlans = [
+  ...existingPlans.slice(1).map((plan) => ({ ...plan, retired: true })),
+  ...packagePrices.map(([count, price]) => ({
+    ...episodePackage(`series-pack-${count}`, count, price, "plus"),
+    retired: true
+  }))
 ];
 
-export const additionalPlans = episodePackages.filter((plan) => !featuredPlans.includes(plan));
+export function getFeaturedPlans(model: MagicPlanModel) {
+  const isPremium = model === "premium";
+  const quality = isPremium ? "premium" : "standard";
+  return [
+    existingPlans[0],
+    episodePackage(`series-${quality}-10`, 10, isPremium ? 199 : 139, model),
+    episodePackage(`series-${quality}-30`, 30, isPremium ? 399 : 299, model),
+    {
+      ...existingPlans[isPremium ? 2 : 1],
+      code: `series-unlimited-${quality}`,
+      name: "Безлимит",
+      priceMonthly: isPremium ? 666 : 399,
+      subtitle: isPremium ? "Премиум-генерация" : "На месяц",
+      features: ["Неограниченное количество серий", isPremium ? "Премиальная модель генерации" : "Для всех профилей детей"],
+      tone: "premium",
+      highlight: false
+    }
+  ] satisfies MagicPlan[];
+}
+
+const offeredPlans = [...getFeaturedPlans("plus"), ...getFeaturedPlans("premium").slice(1)];
 
 export function getMagicPlan(code: string) {
-  return existingPlans.find((plan) => plan.code === code) ?? episodePackages.find((plan) => plan.code === code);
+  return offeredPlans.find((plan) => plan.code === code) ?? retiredPlans.find((plan) => plan.code === code);
 }
 
 export function getCheckoutUrl(code: string) {

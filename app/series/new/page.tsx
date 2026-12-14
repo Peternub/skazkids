@@ -4,7 +4,6 @@ import { redirect } from "next/navigation";
 import { createSeries } from "@/app/actions/series";
 import { SeriesForm } from "@/components/stories/series-form";
 import { NoticeDialog } from "@/components/ui/notice-dialog";
-import { STARTER_OFFER } from "@/lib/config/starter-offer";
 import { CHILD_PROFILE_REQUIRED_NOTICE, FIRST_CHILD_CREATED_NOTICE } from "@/lib/config/children";
 import { SERIES_CREATION_REDIRECT } from "@/lib/billing/series-access";
 import { listChildrenForSelection } from "@/lib/data/children";
@@ -30,7 +29,7 @@ export default async function NewSeriesPage({ searchParams }: NewSeriesPageProps
     redirect(`/children/new?notice=${CHILD_PROFILE_REQUIRED_NOTICE}`);
   }
 
-  const { starterOfferStatus, activeSubscription, episodePackBalance } = access;
+  const { starterOfferStatus, allowsStandard, allowsPremium, balances } = access;
   const { notice } = await searchParams;
 
   return (
@@ -44,11 +43,10 @@ export default async function NewSeriesPage({ searchParams }: NewSeriesPageProps
         <p className="mt-3 text-sm leading-6 text-[var(--text-soft)]">
           Один раз задайте героев, мир и правила. Потом каждый вечер достаточно нажать одну кнопку.
         </p>
-        {episodePackBalance > 0 ? (
-          <p className="mt-4 text-sm text-[var(--text-soft)]">Серий на семейном балансе — {episodePackBalance}</p>
-        ) : null}
-        {starterOfferStatus === "ready" ? (
-          <p className="mt-4 text-sm text-[var(--text-soft)]">{STARTER_OFFER.name} оплачен. Чтобы его использовать, выберите 3 серии.</p>
+        {balances.standard > 0 || balances.premium > 0 ? (
+          <p className="mt-4 text-sm text-[var(--text-soft)]">
+            Семейный баланс · обычные серии {balances.standard} · премиум-серии {balances.premium}
+          </p>
         ) : null}
         <div className="mt-6 sm:mt-8">
           <SeriesForm
@@ -57,7 +55,8 @@ export default async function NewSeriesPage({ searchParams }: NewSeriesPageProps
             creationKey={randomUUID()}
             generationKey={randomUUID()}
             starterOfferReady={starterOfferStatus === "ready"}
-            allowsRegularSeries={activeSubscription || episodePackBalance > 0}
+            allowsStandard={allowsStandard}
+            allowsPremium={allowsPremium}
           />
         </div>
       </section>

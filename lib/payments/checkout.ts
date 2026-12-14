@@ -24,10 +24,11 @@ type Checkout = {
   renewal_consent_at: string | null;
   renewal_period_end: string | null;
   package_episodes: number | null;
+  package_premium: boolean;
 };
 
 const checkoutColumns = `id, user_id, product_code, amount_rub, is_test, status, external_payment_id, created_at,
-  subscription_id, renewal_consent_at, renewal_period_end, package_episodes`;
+  subscription_id, renewal_consent_at, renewal_period_end, package_episodes, package_premium`;
 const openStates = "status in ('pending', 'waiting_for_capture')";
 const retryIntervalMs = 23 * 60 * 60 * 1000;
 
@@ -54,6 +55,7 @@ async function reserveCheckout(userId: string, plan: MagicPlan, test: boolean, a
       [userId, test]
     );
     if (first.rows[0]) return first.rows[0];
+    if (plan.retired) return "offer_ended" as const;
 
     if (plan.code === STARTER_OFFER.code) {
       if (!test) {
@@ -77,9 +79,11 @@ async function reserveCheckout(userId: string, plan: MagicPlan, test: boolean, a
 
     const id = randomUUID();
     const created = await db.query<Checkout>(
-      `insert into public.payments (id, idempotency_key, user_id, amount_rub, product_code, is_test, renewal_consent_at, package_episodes)
-       values ($1::uuid, ($1::uuid)::text, $2, $3, $4, $5, case when $6::boolean then now() end, $7) returning ${checkoutColumns}`,
-      [id, userId, plan.priceMonthly, plan.code, test, autoRenew && plan.billingPeriod === "month", plan.packageEpisodes ?? null]
+      `insert into public.payments
+       (id, idempotency_key, user_id, amount_rub, product_code, is_test, renewal_consent_at, package_episodes, package_premium)
+       values ($1::uuid, ($1::uuid)::text, $2, $3, $4, $5, case when $6::boolean then now() end, $7, $8) returning ${checkoutColumns}`,
+      [id, userId, plan.priceMonthly, plan.code, test, autoRenew && plan.billingPeriod === "month",
+        plan.packageEpisodes ?? null, Boolean(plan.packageEpisodes) && plan.model === "premium"]
     );
     return created.rows[0];
   });
@@ -96,8 +100,11 @@ async function activate(db: PoolClient, checkout: Checkout, paidAt: string, paym
 
   if (checkout.package_episodes !== null) {
     const credited = await db.query(
-      "update public.profiles set episode_pack_balance = episode_pack_balance + $2 where id = $1",
-      [checkout.user_id, checkout.package_episodes]
+      `update public.profiles
+       set episode_pack_balance = episode_pack_balance + case when $3 then 0 else $2 end,
+           premium_episode_pack_balance = premium_episode_pack_balance + case when $3 then $2 else 0 end
+       where id = $1`,
+      [checkout.user_id, checkout.package_episodes, checkout.package_premium]
     );
     if (!credited.rowCount) throw new Error("Профиль для зачисления пакета отсутствует");
     return null;

@@ -27,6 +27,7 @@ const seriesSchema = z.object({
   setting: z.string().trim().max(220).optional(),
   mainCharacters: z.string().trim().max(400).optional(),
   additionalWishes: z.string().trim().max(400).optional(),
+  generationMode: z.enum(["trial", "plus", "premium"]).optional(),
   creationKey: z.string().uuid("Обновите страницу и попробуйте снова"),
   generationKey: z.string().uuid("Обновите страницу и попробуйте снова")
 });
@@ -66,12 +67,22 @@ export async function createSeries(
     setting: cleanOptional(formData.get("setting")),
     mainCharacters: cleanOptional(formData.get("mainCharacters")),
     additionalWishes: cleanOptional(formData.get("additionalWishes")),
+    generationMode: formData.get("generationMode") ?? undefined,
     creationKey: formData.get("creationKey"),
     generationKey: formData.get("generationKey")
   });
 
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Проверьте данные сериала" };
+  }
+
+  const mode = parsed.data.generationMode ?? (
+    parsed.data.plannedEpisodes === 3 && access.starterOfferStatus === "ready" ? "trial"
+      : access.allowsPremium ? "premium" : "plus"
+  );
+  if (mode === "premium" ? !access.allowsPremium : mode === "plus"
+    ? !access.allowsStandard : access.starterOfferStatus !== "ready") {
+    return { error: "Выбранный способ генерации недоступен. Проверьте баланс в разделе «Мой тариф»." };
   }
 
   const { child } = await findChildByUser(user.id, parsed.data.childId);
@@ -93,7 +104,8 @@ export async function createSeries(
       generationInput: {},
       generationKey: parsed.data.generationKey,
       userId: user.id,
-      useStarterOffer: parsed.data.plannedEpisodes === 3 && access.starterOfferStatus === "ready"
+      useStarterOffer: mode === "trial",
+      usePremium: mode === "premium"
     });
   } catch (error) {
     if (error instanceof Error && error.message.includes("STARTER_OFFER")) {

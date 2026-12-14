@@ -18,6 +18,7 @@ export type SeriesReservationInput = {
   generationKey: string;
   generationInput: Record<string, unknown>;
   useStarterOffer: boolean;
+  usePremium: boolean;
 };
 
 export type EpisodeReservationInput = {
@@ -73,7 +74,8 @@ export async function createSeriesWithFirstEpisode(input: SeriesReservationInput
         $6::uuid,
         $7::uuid,
         $8::jsonb,
-        $9::boolean
+        $9::boolean,
+        $10::boolean
       ) as reservation
     `,
     [
@@ -85,7 +87,8 @@ export async function createSeriesWithFirstEpisode(input: SeriesReservationInput
       input.creationKey,
       input.generationKey,
       input.generationInput,
-      input.useStarterOffer
+      input.useStarterOffer,
+      input.usePremium
     ]
   );
   return seriesReservationSchema.parse(result.rows[0]?.reservation);

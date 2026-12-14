@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { PrivacyPolicyLink } from "@/components/legal/privacy-policy-link";
 import type { ChildRecord } from "@/lib/types/database";
 
@@ -12,13 +12,15 @@ type SeriesFormProps = {
   creationKey: string;
   generationKey: string;
   starterOfferReady?: boolean;
-  allowsRegularSeries: boolean;
+  allowsStandard: boolean;
+  allowsPremium: boolean;
 };
 
 const initialState: SeriesActionState = {};
 const fieldClassName =
   "w-full rounded-lg border border-[var(--border-soft)] bg-[var(--surface-secondary)] px-4 py-3 text-base text-[var(--text-main)] placeholder:text-[var(--text-muted)] outline-none transition focus:border-[var(--border-strong)] focus:ring-4 focus:ring-[var(--accent-gold-soft)]";
 const episodeOptions = Array.from({ length: 9 }, (_, index) => index + 8);
+type GenerationMode = "trial" | "plus" | "premium";
 
 export function SeriesForm({
   action,
@@ -26,9 +28,11 @@ export function SeriesForm({
   creationKey,
   generationKey,
   starterOfferReady = false,
-  allowsRegularSeries
+  allowsStandard,
+  allowsPremium
 }: SeriesFormProps) {
   const [state, formAction, isPending] = useActionState(action, initialState);
+  const [mode, setMode] = useState<GenerationMode>(allowsPremium ? "premium" : allowsStandard ? "plus" : "trial");
 
   return (
     <form action={formAction} autoComplete="off" className="space-y-5">
@@ -51,10 +55,19 @@ export function SeriesForm({
       </label>
 
       <label className="block">
+        <span className="mb-2 block text-sm font-medium text-[var(--text-main)]">Генерация</span>
+        <select name="generationMode" value={mode} onChange={(event) => setMode(event.target.value as GenerationMode)} className={fieldClassName}>
+          {allowsStandard && <option value="plus">Обычная</option>}
+          {allowsPremium && <option value="premium">Премиум</option>}
+          {starterOfferReady && <option value="trial">Пробный сериал</option>}
+        </select>
+      </label>
+
+      <label className="block">
         <span className="mb-2 block text-sm font-medium text-[var(--text-main)]">Количество серий</span>
-        <select name="plannedEpisodes" defaultValue={starterOfferReady ? "3" : "8"} className={fieldClassName}>
-          <option value="3">{starterOfferReady ? "3 серии · пробный сериал" : "3 серии"}</option>
-          {allowsRegularSeries && episodeOptions.map((count) => (
+        <select key={mode === "trial" ? "trial" : "paid"} name="plannedEpisodes" defaultValue={mode === "trial" ? "3" : "8"} className={fieldClassName}>
+          <option value="3">3 серии</option>
+          {mode !== "trial" && episodeOptions.map((count) => (
             <option key={count} value={count}>
               {count} серий
             </option>

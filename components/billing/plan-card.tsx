@@ -63,7 +63,7 @@ export function PlanCard({ plan }: PlanCardProps) {
         </p>
       </div>
 
-      <ul className="mt-6 space-y-3 text-sm text-[var(--text-soft)]">
+      <ul className="mb-8 mt-6 space-y-3 text-sm text-[var(--text-soft)]">
         {plan.features.slice(0, 2).map((feature) => (
           <li key={feature} className="flex gap-2">
             <span className="text-[var(--logo-text)]" aria-hidden="true">
@@ -76,7 +76,7 @@ export function PlanCard({ plan }: PlanCardProps) {
 
       <Link
         href={getCheckoutUrl(plan.code)}
-        className={`mt-8 w-full rounded-xl border px-4 py-3 text-center text-sm font-medium ${styles.button}`}
+        className={`mt-auto w-full rounded-xl border px-4 py-3 text-center text-sm font-medium ${styles.button}`}
       >
         Оформить
       </Link>

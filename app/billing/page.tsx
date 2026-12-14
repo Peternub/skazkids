@@ -6,7 +6,7 @@ import { PricingTabs } from "@/components/site/pricing-tabs";
 import { SERIES_CREATION_NOTICE } from "@/lib/billing/series-access";
 import {
   getBillingOverview,
-  getEpisodePackBalance,
+  getEpisodePackBalances,
   type SubscriptionPlanPreview
 } from "@/lib/data/billing";
 import { requireUser } from "@/lib/auth/server";
@@ -60,9 +60,9 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
     redirect("/series/new");
   }
 
-  const [{ subscription, storiesUsed }, packBalance] = await Promise.all([
+  const [{ subscription, storiesUsed }, balances] = await Promise.all([
     getBillingOverview(user.id),
-    getEpisodePackBalance(user.id)
+    getEpisodePackBalances(user.id)
   ]);
   const plan = getPlan(subscription?.subscription_plans);
   const isUnlimited = plan ? plan.is_unlimited || plan.stories_limit <= 0 : false;
@@ -146,10 +146,13 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
           </div>
         ) : null}
 
-        {(!subscription || packBalance > 0) && (
+        {(!subscription || balances.standard > 0 || balances.premium > 0) && (
           <section className={`${styles.card} ${styles.empty} mt-5`} aria-labelledby="episode-pack-title">
             <h2 id="episode-pack-title">Семейный баланс</h2>
-            <p className={styles.description}>Доступно серий — <strong>{packBalance.toLocaleString("ru-RU")}</strong></p>
+            <p className={styles.description}>
+              Обычные серии — <strong>{balances.standard.toLocaleString("ru-RU")}</strong>
+              {" · "}Премиум-серии — <strong>{balances.premium.toLocaleString("ru-RU")}</strong>
+            </p>
             <Link href="#plans" className={styles.primary}>Купить серии</Link>
           </section>
         )}

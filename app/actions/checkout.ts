@@ -24,6 +24,7 @@ export async function payForPlan(code: string, _state: CheckoutState, form: Form
     return { error: "Не удалось открыть оплату. Попробуйте ещё раз через минуту." };
   }
   if (result.reason === "starter_used") return { error: "Пробный сериал уже куплен с этого аккаунта." };
+  if (result.reason === "offer_ended") return { error: "Срок предложения закончился. Выберите тариф из текущего списка." };
   if (result.reason === "subscription_active") return { error: "У вас уже есть действующий тариф. Следующий можно оформить после окончания оплаченного срока." };
   redirect(result.url!);
 }

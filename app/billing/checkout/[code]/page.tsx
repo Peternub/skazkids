@@ -25,7 +25,7 @@ export default async function CheckoutPage({ params }: { params: Promise<{ code:
   const isStarter = plan.code === STARTER_OFFER.code;
 
   return (
-    <PaymentPanel title={plan.name} guest={!user}>
+    <PaymentPanel title={plan.model === "premium" ? `${plan.name} · Премиум` : plan.name} guest={!user}>
       <p className={styles.description}>
         {isStarter ? "Персональная сказка, в которой ваш ребёнок — главный герой." : plan.description}
       </p>

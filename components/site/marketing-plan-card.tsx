@@ -64,7 +64,7 @@ export function MarketingPlanCard({ plan }: MarketingPlanCardProps) {
         </p>
       </div>
 
-      <ul className="mt-6 space-y-3 text-sm text-[var(--text-soft)]">
+      <ul className="mb-8 mt-6 space-y-3 text-sm text-[var(--text-soft)]">
         {plan.features.map((feature) => (
           <li key={feature} className="flex gap-2">
             <span className="text-[var(--logo-text)]" aria-hidden="true">
@@ -77,7 +77,7 @@ export function MarketingPlanCard({ plan }: MarketingPlanCardProps) {
 
       <Link
         href={getCheckoutUrl(plan.code)}
-        className={`mt-8 inline-flex items-center justify-center rounded-lg px-5 py-3 text-sm font-medium transition ${styles.button}`}
+        className={`mt-auto inline-flex items-center justify-center rounded-lg px-5 py-3 text-sm font-medium transition ${styles.button}`}
       >
         Оформить
       </Link>

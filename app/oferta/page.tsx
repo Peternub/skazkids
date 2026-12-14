@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalDocument } from "@/components/legal/legal-document";
 import { PRIVACY_POLICY_URL } from "@/lib/config/legal";
-import { featuredPlans } from "@/lib/config/pricing";
+import { getFeaturedPlans } from "@/lib/config/pricing";
 
 const title = "Публичная оферта SkazKIDS";
 
@@ -21,8 +21,8 @@ export default function PublicOfferPage() {
         {
           title: "Тарифы и срок доступа",
           paragraphs: [
-            ...featuredPlans.map((plan) => (
-              <><strong>{plan.name} — {plan.priceMonthly} ₽.</strong> {plan.description}</>
+            ...[...getFeaturedPlans("plus"), ...getFeaturedPlans("premium").slice(1)].map((plan) => (
+              <><strong>{plan.name}{plan.model === "premium" ? " (премиум)" : ""} — {plan.priceMonthly} ₽{plan.billingPeriod === "month" ? " в месяц" : ""}.</strong> {plan.description}</>
             )),
             "Пробный сериал доступен для одного детского профиля и приобретается один раз на аккаунт. Остальные пакеты оплачиваются разово, пополняют общий баланс аккаунта и доступны для всех его детских профилей. Стоимость и количество серий в каждом пакете отображаются перед оплатой. Каждая готовая серия расходует одну серию из баланса.",
             "Месячный тариф действует один месяц с момента подтверждения оплаты. Если пользователь отдельно согласился на автопродление при оформлении, новый период оплачивается ежемесячно с сохранённого в ЮKassa способа оплаты по цене, указанной в согласии. Без такого согласия следующий период оплачивается по инициативе пользователя.",

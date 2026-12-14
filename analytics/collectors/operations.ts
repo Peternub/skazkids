@@ -55,7 +55,8 @@ with period as (
   select 'payment', pay.paid_at, pay.user_id,
     coalesce(plan.name, case
       when pay.product_code = 'starter-series-3' then 'Пробный сериал'
-      when pay.package_episodes is not null then 'Пакет серий (' || pay.package_episodes || ')'
+      when pay.package_episodes is not null then
+        case when pay.package_premium then 'Пакет премиум-серий (' else 'Пакет серий (' end || pay.package_episodes || ')'
       else 'Разовый платёж'
     end), pay.amount_rub
   from public.payments pay
