@@ -53,7 +53,11 @@ with period as (
 
   union all
   select 'payment', pay.paid_at, pay.user_id,
-    coalesce(plan.name, case when pay.product_code = 'starter-series-3' then 'Пробный сериал' else 'Разовый платёж' end), pay.amount_rub
+    coalesce(plan.name, case
+      when pay.product_code = 'starter-series-3' then 'Пробный сериал'
+      when pay.package_episodes is not null then 'Пакет серий (' || pay.package_episodes || ')'
+      else 'Разовый платёж'
+    end), pay.amount_rub
   from public.payments pay
   left join public.subscriptions s on s.id = pay.subscription_id
   left join public.subscription_plans plan on plan.id = s.plan_id

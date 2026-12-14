@@ -8,6 +8,7 @@ import { payForPlan } from "@/app/actions/checkout";
 import { getCurrentUser } from "@/lib/auth/server";
 import { PUBLIC_OFFER_URL } from "@/lib/config/legal";
 import { getCheckoutUrl, getMagicPlan } from "@/lib/config/pricing";
+import { STARTER_OFFER } from "@/lib/config/starter-offer";
 import { areYooKassaRenewalsEnabled, getYooKassaCheckoutConfig } from "@/lib/payments/yookassa";
 
 export const dynamic = "force-dynamic";
@@ -21,11 +22,12 @@ export default async function CheckoutPage({ params }: { params: Promise<{ code:
   const config = getYooKassaCheckoutConfig(user?.email);
   const signIn = `/auth/login?next=${encodeURIComponent(getCheckoutUrl(plan.code))}`;
   const isOneTime = plan.billingPeriod === "once";
+  const isStarter = plan.code === STARTER_OFFER.code;
 
   return (
     <PaymentPanel title={plan.name} guest={!user}>
       <p className={styles.description}>
-        {isOneTime ? "Персональная сказка, в которой ваш ребёнок — главный герой." : plan.description}
+        {isStarter ? "Персональная сказка, в которой ваш ребёнок — главный герой." : plan.description}
       </p>
       <p className={styles.feature}>
         <span className={styles.book} aria-hidden="true" />
@@ -43,7 +45,7 @@ export default async function CheckoutPage({ params }: { params: Promise<{ code:
           action={payForPlan.bind(null, plan.code)}
           renewalPrice={!isOneTime && areYooKassaRenewalsEnabled() ? plan.priceMonthly : undefined}
         />
-      ) : isOneTime ? (
+      ) : isStarter ? (
         <StarterOfferButton />
       ) : <p className={styles.notice}>Оплата тарифа пока недоступна.</p>}
       <div className={styles.links}>

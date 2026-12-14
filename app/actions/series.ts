@@ -93,7 +93,7 @@ export async function createSeries(
       generationInput: {},
       generationKey: parsed.data.generationKey,
       userId: user.id,
-      useStarterOffer: parsed.data.plannedEpisodes === 3
+      useStarterOffer: parsed.data.plannedEpisodes === 3 && access.starterOfferStatus === "ready"
     });
   } catch (error) {
     if (error instanceof Error && error.message.includes("STARTER_OFFER")) {

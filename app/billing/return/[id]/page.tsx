@@ -29,7 +29,11 @@ export default async function PaymentReturnPage({ params }: { params: Promise<{ 
   return (
     <PaymentPanel title={title}>
       <p className={styles.description}>
-        {succeeded ? (checkout.is_test ? "Тестовая оплата прошла успешно." : "Доступ к оплаченному тарифу открыт.")
+        {succeeded ? (checkout.is_test
+          ? "Тестовая оплата прошла успешно."
+          : checkout.package_episodes !== null
+            ? "Купленные серии добавлены на семейный баланс."
+            : "Доступ к оплаченному тарифу открыт.")
           : canceled ? "Можно вернуться к тарифу и попробовать ещё раз."
             : "Когда ЮKassa подтвердит платёж, здесь появится результат."}
       </p>

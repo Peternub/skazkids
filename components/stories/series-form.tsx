@@ -12,6 +12,7 @@ type SeriesFormProps = {
   creationKey: string;
   generationKey: string;
   starterOfferReady?: boolean;
+  allowsRegularSeries: boolean;
 };
 
 const initialState: SeriesActionState = {};
@@ -24,7 +25,8 @@ export function SeriesForm({
   childrenItems,
   creationKey,
   generationKey,
-  starterOfferReady = false
+  starterOfferReady = false,
+  allowsRegularSeries
 }: SeriesFormProps) {
   const [state, formAction, isPending] = useActionState(action, initialState);
 
@@ -50,9 +52,9 @@ export function SeriesForm({
 
       <label className="block">
         <span className="mb-2 block text-sm font-medium text-[var(--text-main)]">Количество серий</span>
-        <select name="plannedEpisodes" defaultValue="8" className={fieldClassName}>
-          {starterOfferReady ? <option value="3">3 серии · пакет оплачен</option> : null}
-          {episodeOptions.map((count) => (
+        <select name="plannedEpisodes" defaultValue={starterOfferReady ? "3" : "8"} className={fieldClassName}>
+          <option value="3">{starterOfferReady ? "3 серии · пробный сериал" : "3 серии"}</option>
+          {allowsRegularSeries && episodeOptions.map((count) => (
             <option key={count} value={count}>
               {count} серий
             </option>

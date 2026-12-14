@@ -136,7 +136,7 @@ export default function HomePage() {
 
       <section id="pricing" className="landing-section landing-band landing-band--dark landing-shared-background">
         <div className="landing-container">
-          <SectionHeading eyebrow="Тарифы" title="Выберите качество своей истории" />
+          <SectionHeading eyebrow="Тарифы" title="Выберите пакет серий" />
           <div className="landing-section__body">
             <PricingTabs />
           </div>

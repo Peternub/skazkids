@@ -12,9 +12,10 @@ export type MagicPlan = {
   features: string[];
   tone: MagicPlanTone;
   highlight?: boolean;
+  packageEpisodes?: number;
 };
 
-export const magicPlans: MagicPlan[] = [
+const existingPlans: MagicPlan[] = [
   {
     billingPeriod: "once",
     code: "starter-series-3",
@@ -63,8 +64,41 @@ export const magicPlans: MagicPlan[] = [
   }
 ];
 
+const packagePrices = [
+  [3, 43],
+  [10, 131],
+  [20, 224],
+  [30, 280],
+  [40, 368],
+  [60, 536],
+  [100, 840]
+] as const;
+
+const episodePackages = packagePrices.map(([count, price]): MagicPlan => {
+  const name = count === 3 ? "3 серии" : `${count} серий`;
+  return {
+    billingPeriod: "once",
+    code: `series-pack-${count}`,
+    name,
+    priceMonthly: price,
+    model: "plus",
+    subtitle: "Пакет серий",
+    description: "Создавайте текстовые серии для любого детского профиля с общего баланса.",
+    features: [`${name} на семейный баланс`, "Разовый платёж"],
+    tone: count === 30 ? "premium" : "standard",
+    packageEpisodes: count
+  };
+});
+
+export const featuredPlans = [
+  existingPlans[0],
+  ...episodePackages.filter((plan) => plan.packageEpisodes === 10 || plan.packageEpisodes === 30),
+];
+
+export const additionalPlans = episodePackages.filter((plan) => !featuredPlans.includes(plan));
+
 export function getMagicPlan(code: string) {
-  return magicPlans.find((plan) => plan.code === code);
+  return existingPlans.find((plan) => plan.code === code) ?? episodePackages.find((plan) => plan.code === code);
 }
 
 export function getCheckoutUrl(code: string) {
