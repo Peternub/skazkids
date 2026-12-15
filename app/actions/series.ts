@@ -7,7 +7,7 @@ import { SERIES_CREATION_REDIRECT } from "@/lib/billing/series-access";
 import { findChildByUser } from "@/lib/data/children";
 import { createSeriesWithFirstEpisode } from "@/lib/data/generation";
 import { addSeriesEpisodePlan } from "@/lib/stories/series-plan";
-import { processStoryGeneration } from "@/lib/stories/generation";
+import { scheduleStoryGeneration } from "@/lib/stories/generation";
 import { getGenerationActionError } from "@/lib/stories/generation-errors";
 import { requireUser } from "@/lib/auth/server";
 import { getSeriesCreationAccess } from "@/lib/payments/series-access";
@@ -27,7 +27,6 @@ const seriesSchema = z.object({
   setting: z.string().trim().max(220).optional(),
   mainCharacters: z.string().trim().max(400).optional(),
   additionalWishes: z.string().trim().max(400).optional(),
-  generationMode: z.enum(["trial", "plus", "premium"]).optional(),
   creationKey: z.string().uuid("Обновите страницу и попробуйте снова"),
   generationKey: z.string().uuid("Обновите страницу и попробуйте снова")
 });
@@ -67,7 +66,6 @@ export async function createSeries(
     setting: cleanOptional(formData.get("setting")),
     mainCharacters: cleanOptional(formData.get("mainCharacters")),
     additionalWishes: cleanOptional(formData.get("additionalWishes")),
-    generationMode: formData.get("generationMode") ?? undefined,
     creationKey: formData.get("creationKey"),
     generationKey: formData.get("generationKey")
   });
@@ -76,14 +74,7 @@ export async function createSeries(
     return { error: parsed.error.issues[0]?.message ?? "Проверьте данные сериала" };
   }
 
-  const mode = parsed.data.generationMode ?? (
-    parsed.data.plannedEpisodes === 3 && access.starterOfferStatus === "ready" ? "trial"
-      : access.allowsPremium ? "premium" : "plus"
-  );
-  if (mode === "premium" ? !access.allowsPremium : mode === "plus"
-    ? !access.allowsStandard : access.starterOfferStatus !== "ready") {
-    return { error: "Выбранный способ генерации недоступен. Проверьте баланс в разделе «Мой тариф»." };
-  }
+  const useStarterOffer = parsed.data.plannedEpisodes === 3 && access.starterOfferStatus === "ready";
 
   const { child } = await findChildByUser(user.id, parsed.data.childId);
 
@@ -104,8 +95,8 @@ export async function createSeries(
       generationInput: {},
       generationKey: parsed.data.generationKey,
       userId: user.id,
-      useStarterOffer: mode === "trial",
-      usePremium: mode === "premium"
+      useStarterOffer,
+      usePremium: !useStarterOffer && access.allowsPremium
     });
   } catch (error) {
     if (error instanceof Error && error.message.includes("STARTER_OFFER")) {
@@ -116,7 +107,7 @@ export async function createSeries(
   }
 
   try {
-    await processStoryGeneration(user.id, reservation.story_id);
+    await scheduleStoryGeneration(user.id, reservation.story_id);
   } catch {
     // Сериал и первая серия сохранены; повтор доступен на странице сериала.
   }

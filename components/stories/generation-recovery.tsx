@@ -1,38 +1,44 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useTransition } from "react";
+import { useRouter } from "next/navigation";
 
 type GenerationRecoveryProps = {
   action: (
     state: { error?: string },
     formData: FormData
   ) => Promise<{ error?: string }>;
-  autoStart?: boolean;
+  isGenerating: boolean;
   storyId: string;
   status: string;
 };
 
 export function GenerationRecovery({
   action,
-  autoStart = false,
+  isGenerating,
   storyId,
   status
 }: GenerationRecoveryProps) {
   const [state, formAction, isPending] = useActionState(action, {});
-  const formRef = useRef<HTMLFormElement>(null);
-  const startedRef = useRef(false);
+  const router = useRouter();
+  const [isRefreshing, startRefresh] = useTransition();
 
   useEffect(() => {
-    if (autoStart && !startedRef.current) {
-      startedRef.current = true;
-      formRef.current?.requestSubmit();
-    }
-  }, [autoStart]);
+    if (!isGenerating || isRefreshing) return;
+    const timer = window.setTimeout(() => {
+      startRefresh(() => router.refresh());
+    }, 3500);
+    return () => window.clearTimeout(timer);
+  }, [isGenerating, isRefreshing, router]);
 
   const label = status === "failed" ? "Повторить" : "Продолжить генерацию";
 
+  if (isGenerating) {
+    return <p role="status" className="text-sm text-[var(--text-main)]">Создаём серию… Она появится здесь автоматически.</p>;
+  }
+
   return (
-    <form ref={formRef} action={formAction} className="space-y-3">
+    <form action={formAction} className="space-y-3">
       <input type="hidden" name="storyId" value={storyId} />
       <button
         type="submit"

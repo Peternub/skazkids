@@ -1,4 +1,5 @@
 import "server-only";
+import { after } from "next/server";
 import { z } from "zod";
 import { createGatewayRequestId, generateStory } from "@/lib/ai/generate-story";
 import { classifyGenerationError } from "@/lib/analytics/generation-events";
@@ -51,7 +52,7 @@ function buildStoryRequest(input: {
   };
 }
 
-export async function processStoryGeneration(userId: string, storyId: string) {
+export async function scheduleStoryGeneration(userId: string, storyId: string) {
   const existingStory = await findStoryGenerationState(userId, storyId);
 
   if (!existingStory?.series_id) {
@@ -74,6 +75,11 @@ export async function processStoryGeneration(userId: string, storyId: string) {
     throw new Error("GENERATION_IN_PROGRESS");
   }
 
+  after(() => generateClaimedStory(userId, storyId));
+  return existingStory.series_id;
+}
+
+async function generateClaimedStory(userId: string, storyId: string) {
   const requestId = createGatewayRequestId(storyId);
   let aiStartedAt: number | null = null;
   let aiLatencyMs: number | null = null;

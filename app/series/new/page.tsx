@@ -29,7 +29,7 @@ export default async function NewSeriesPage({ searchParams }: NewSeriesPageProps
     redirect(`/children/new?notice=${CHILD_PROFILE_REQUIRED_NOTICE}`);
   }
 
-  const { starterOfferStatus, allowsStandard, allowsPremium, balances } = access;
+  const { allowsStandard, allowsPremium, balances } = access;
   const { notice } = await searchParams;
 
   return (
@@ -54,9 +54,7 @@ export default async function NewSeriesPage({ searchParams }: NewSeriesPageProps
             childrenItems={childrenItems}
             creationKey={randomUUID()}
             generationKey={randomUUID()}
-            starterOfferReady={starterOfferStatus === "ready"}
-            allowsStandard={allowsStandard}
-            allowsPremium={allowsPremium}
+            allowsPaidSeries={allowsStandard || allowsPremium}
           />
         </div>
       </section>

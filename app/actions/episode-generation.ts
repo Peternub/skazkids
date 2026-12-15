@@ -4,9 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { reserveSeriesEpisode } from "@/lib/data/generation";
-import {
-  processStoryGeneration
-} from "@/lib/stories/generation";
+import { scheduleStoryGeneration } from "@/lib/stories/generation";
 import { getGenerationActionError } from "@/lib/stories/generation-errors";
 import { requireUser } from "@/lib/auth/server";
 import { parseStoryFormData } from "@/lib/validators/stories";
@@ -50,7 +48,7 @@ export async function createSeriesEpisode(
   }
 
   try {
-    await processStoryGeneration(user.id, storyId);
+    await scheduleStoryGeneration(user.id, storyId);
   } catch {
     // Ошибка уже сохранена в серии и будет показана после перехода.
   }
@@ -75,7 +73,7 @@ export async function resumeStoryGeneration(
   let seriesId: string;
 
   try {
-    seriesId = await processStoryGeneration(user.id, storyId);
+    seriesId = await scheduleStoryGeneration(user.id, storyId);
   } catch (error) {
     return { error: getGenerationActionError(error) };
   }

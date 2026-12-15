@@ -35,8 +35,9 @@ export default async function SeriesDetailsPage({ params }: SeriesDetailsPagePro
   const plannedEpisodes = series.planned_episodes;
   const isComplete = series.status === "completed" || episodesCount >= plannedEpisodes;
   const generationIsStale = unfinishedEpisode?.status === "generating" &&
-    unfinishedEpisode.generation_started_at !== null &&
-    new Date(unfinishedEpisode.generation_started_at).getTime() < Date.now() - 10 * 60 * 1000;
+    (unfinishedEpisode.generation_started_at === null ||
+      new Date(unfinishedEpisode.generation_started_at).getTime() < Date.now() - 10 * 60 * 1000);
+  const isGenerating = unfinishedEpisode?.status === "generating" && !generationIsStale;
 
   return (
     <main className={styles.page}>
@@ -76,15 +77,15 @@ export default async function SeriesDetailsPage({ params }: SeriesDetailsPagePro
                 <h2>
                   Серия {unfinishedEpisode.episode_number} из {plannedEpisodes}
                 </h2>
-                <p>
-                  {unfinishedEpisode.status === "failed"
-                    ? unfinishedEpisode.error_message ?? "Генерация прервалась."
-                    : "Серия сохранена и продолжит создаваться после перезагрузки."}
-                </p>
+                {!isGenerating && (
+                  <p>{unfinishedEpisode.status === "pending"
+                    ? "Серия сохранена. Можно продолжить создание."
+                    : unfinishedEpisode.error_message ?? "Создание серии прервалось."}</p>
+                )}
                 <div className="mt-5">
                   <GenerationRecovery
                     action={resumeStoryGeneration}
-                    autoStart={unfinishedEpisode.status === "pending" || generationIsStale}
+                    isGenerating={isGenerating}
                     status={unfinishedEpisode.status}
                     storyId={unfinishedEpisode.id}
                   />
