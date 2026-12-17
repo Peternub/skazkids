@@ -25,6 +25,10 @@ export function getGenerationActionError(error: unknown) {
     return "Все серии уже созданы.";
   }
 
+  if (message === "AI_INVALID_FINALE_LENGTH") {
+    return "Финальная серия получилась слишком короткой. Нажмите «Повторить».";
+  }
+
   if (message.includes("TIMEOUT") || message.includes("ETIMEDOUT")) {
     return "Создание заняло слишком много времени. Нажмите «Повторить».";
   }

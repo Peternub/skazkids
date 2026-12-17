@@ -1,7 +1,8 @@
 import "server-only";
+import { randomBytes } from "node:crypto";
 import { after } from "next/server";
 import { z } from "zod";
-import { createGatewayRequestId, generateStory } from "@/lib/ai/generate-story";
+import { generateStory } from "@/lib/ai/generate-story";
 import { classifyGenerationError } from "@/lib/analytics/generation-events";
 import { estimateAiCostUsd } from "@/lib/config/ai-pricing";
 import { parsePrivateAliases } from "@/lib/ai/pseudonymization";
@@ -15,6 +16,7 @@ import {
   recordGenerationAnalytics
 } from "@/lib/data/generation";
 import { getGenerationActionError } from "@/lib/stories/generation-errors";
+import { finaleMinimumWords, isShortFinale } from "@/lib/stories/generation-length";
 import { stripSeriesEpisodePlan } from "@/lib/stories/series-plan";
 import type { StoryInput } from "@/lib/validators/stories";
 
@@ -45,7 +47,7 @@ function buildStoryRequest(input: {
     situation: input.generationInput.situation || "отдельное пожелание родителя не указано",
     setting: `мир сериала «${input.seriesTitle}»`,
     goal: isFinale
-      ? "показать итог всего сериала и завершить его спокойной сценой"
+      ? "разыграть кульминацию и результат решения героя в полноценных сценах, затем закончить спокойной сценой"
       : "завершить сегодняшнее событие и показать результат, который ведёт к следующей серии",
     additionalCharacters: undefined,
     extraWishes: `ПАСПОРТ СЕРИАЛА «${input.seriesTitle}»:\n\n${premise}`
@@ -80,11 +82,14 @@ export async function scheduleStoryGeneration(userId: string, storyId: string) {
 }
 
 async function generateClaimedStory(userId: string, storyId: string) {
-  const requestId = createGatewayRequestId(storyId);
+  const requestId = randomBytes(32).toString("hex");
   let aiStartedAt: number | null = null;
   let aiLatencyMs: number | null = null;
   let analyticsProvider = process.env.AI_PROVIDER_CODE || "openai";
   let analyticsModel = process.env.OPENAI_MODEL || "unknown";
+  let inputTokens = 0;
+  let outputTokens = 0;
+  let estimatedCostUsd: number | null = null;
 
   try {
     const context = await getGenerationContext(userId, storyId);
@@ -106,7 +111,7 @@ async function generateClaimedStory(userId: string, storyId: string) {
       seriesPremise: series.premise
     });
     aiStartedAt = Date.now();
-    const generated = await generateStory({
+    const params = {
       child,
       request,
       episodeNumber: story.episode_number,
@@ -115,22 +120,38 @@ async function generateClaimedStory(userId: string, storyId: string) {
       privateAliases: parsePrivateAliases(series.private_aliases),
       requestId,
       modelCode: series.model_code
-    });
-    analyticsProvider = generated.provider;
-    analyticsModel = generated.model;
-    aiLatencyMs = Date.now() - aiStartedAt;
-    let estimatedCostUsd: number | null = null;
-    try {
-      estimatedCostUsd = estimateAiCostUsd({
-        model: generated.model,
-        inputTokens: generated.usage.inputTokens,
-        outputTokens: generated.usage.outputTokens
-      });
-    } catch (error) {
-      console.error("AI pricing config invalid", {
-        message: error instanceof Error ? error.message : "UNKNOWN"
-      });
+    };
+    async function generateAndRecordUsage(attempt: typeof params) {
+      const generated = await generateStory(attempt);
+      analyticsProvider = generated.provider;
+      analyticsModel = generated.model;
+      inputTokens += generated.usage.inputTokens;
+      outputTokens += generated.usage.outputTokens;
+      try {
+        estimatedCostUsd = estimateAiCostUsd({ model: generated.model, inputTokens, outputTokens });
+      } catch (error) {
+        console.error("AI pricing config invalid", {
+          message: error instanceof Error ? error.message : "UNKNOWN"
+        });
+      }
+      return generated;
     }
+
+    let generated = await generateAndRecordUsage(params);
+    if (isShortFinale(generated.text, params.episodeNumber, params.plannedEpisodes)) {
+      generated = await generateAndRecordUsage({
+        ...params,
+        requestId: randomBytes(32).toString("hex"),
+        request: {
+          ...request,
+          goal: `${request.goal}. Напиши полную серию объёмом 700–950 слов и проверь перед ответом, что в тексте хотя бы ${finaleMinimumWords} слов.`
+        }
+      });
+      if (isShortFinale(generated.text, params.episodeNumber, params.plannedEpisodes)) {
+        throw new Error("AI_INVALID_FINALE_LENGTH");
+      }
+    }
+    aiLatencyMs = Date.now() - aiStartedAt;
     const seriesId = await completeStoryGeneration({
       memory: generated.memory,
       privateAliases: generated.privateAliases,
@@ -149,8 +170,8 @@ async function generateClaimedStory(userId: string, storyId: string) {
         provider: generated.provider,
         model: generated.model,
         latencyMs: aiLatencyMs,
-        inputTokens: generated.usage.inputTokens,
-        outputTokens: generated.usage.outputTokens,
+        inputTokens,
+        outputTokens,
         estimatedCostUsd,
         errorCategory: null
       });
@@ -171,9 +192,9 @@ async function generateClaimedStory(userId: string, storyId: string) {
           provider: analyticsProvider,
           model: analyticsModel,
           latencyMs: aiLatencyMs ?? Date.now() - aiStartedAt,
-          inputTokens: 0,
-          outputTokens: 0,
-          estimatedCostUsd: null,
+          inputTokens,
+          outputTokens,
+          estimatedCostUsd,
           errorCategory: classifyGenerationError(error)
         });
       } catch (analyticsError) {

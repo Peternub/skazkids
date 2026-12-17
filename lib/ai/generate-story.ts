@@ -1,5 +1,4 @@
 import "server-only";
-import { createHash } from "node:crypto";
 import { z } from "zod";
 import { getAiProvider } from "@/lib/ai/providers";
 import {
@@ -70,10 +69,6 @@ const generatedStorySchema = z.object({
   summary: z.string().min(1).max(500),
   memory: z.unknown()
 });
-
-export function createGatewayRequestId(storyId: string) {
-  return createHash("sha256").update(`skazkids-story:${storyId}`).digest("hex");
-}
 
 function preparePseudonymizedInput(params: GenerateStoryParams) {
   const pseudonymizer = new StoryPseudonymizer(params.privateAliases);
