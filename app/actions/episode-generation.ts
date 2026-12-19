@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { reserveSeriesEpisode } from "@/lib/data/generation";
+import { hasEpisodeAccess } from "@/lib/payments/series-access";
 import { scheduleStoryGeneration } from "@/lib/stories/generation";
 import { getGenerationActionError } from "@/lib/stories/generation-errors";
 import { requireUser } from "@/lib/auth/server";
@@ -28,8 +29,12 @@ export async function createSeriesEpisode(
     return { error: parsed.error.issues[0]?.message ?? "Проверьте данные серии" };
   }
 
-  if (typeof seriesId !== "string" || !seriesId || !generationKey.success) {
+  if (typeof seriesId !== "string" || !z.string().uuid().safeParse(seriesId).success || !generationKey.success) {
     return { error: "Не удалось определить сериал" };
+  }
+
+  if (!(await hasEpisodeAccess(user.id, seriesId))) {
+    redirect("/billing#plans");
   }
 
   let storyId: string;

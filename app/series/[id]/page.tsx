@@ -9,6 +9,7 @@ import {
 import { GenerationRecovery } from "@/components/stories/generation-recovery";
 import { SeriesEpisodeForm } from "@/components/stories/series-episode-form";
 import { findSeriesDetailsByUser } from "@/lib/data/series";
+import { hasEpisodeAccess } from "@/lib/payments/series-access";
 import { stripSeriesEpisodePlan } from "@/lib/stories/series-plan";
 import { requireUser } from "@/lib/auth/server";
 import styles from "./episode.module.css";
@@ -38,6 +39,8 @@ export default async function SeriesDetailsPage({ params }: SeriesDetailsPagePro
     (unfinishedEpisode.generation_started_at === null ||
       new Date(unfinishedEpisode.generation_started_at).getTime() < Date.now() - 10 * 60 * 1000);
   const isGenerating = unfinishedEpisode?.status === "generating" && !generationIsStale;
+  const needsPayment = !isComplete && (!unfinishedEpisode || unfinishedEpisode.status === "failed")
+    && !(await hasEpisodeAccess(user.id, id));
 
   return (
     <main className={styles.page}>
@@ -71,6 +74,11 @@ export default async function SeriesDetailsPage({ params }: SeriesDetailsPagePro
                 <h2>Сериал завершён</h2>
                 <p>Все {plannedEpisodes} серий готовы.</p>
                 <Link href="/series?view=completed" className={`${styles.primary} mt-5`}>Открыть коллекцию</Link>
+              </>
+            ) : needsPayment ? (
+              <>
+                <h2>Чтобы продолжить сериал, выберите тариф</h2>
+                <Link href="/billing#plans" className={`${styles.primary} mt-5`}>Доступные тарифы</Link>
               </>
             ) : unfinishedEpisode ? (
               <>

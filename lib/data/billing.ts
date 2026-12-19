@@ -95,7 +95,7 @@ export async function getEpisodePackBalances(userId: string) {
 export async function getStarterOfferRecord(userId: string) {
   const result = await queryDatabase<{ status: string; series_id: string | null }>(
     `
-      select status, series_id
+      select case when status = 'paid' and paid_at is null then 'pending' else status end as status, series_id
       from public.starter_offer_orders
       where user_id = $1
       limit 1

@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { getSeriesCreationAccess, hasEpisodeAccess } from "@/lib/payments/series-access";
 import { SeriesTree } from "@/components/stories/series-tree";
 import { listSeriesByUser, type SeriesPreview } from "@/lib/data/series";
 import { requireUser } from "@/lib/auth/server";
@@ -7,7 +9,7 @@ import styles from "./library.module.css";
 export const dynamic = "force-dynamic";
 
 type SeriesPageProps = {
-  searchParams: Promise<{ series?: string; view?: string }>;
+  searchParams: Promise<{ series?: string; view?: string; episode?: string }>;
 };
 
 function getPlannedEpisodes(series: SeriesPreview) {
@@ -32,6 +34,12 @@ export default async function SeriesPage({ searchParams }: SeriesPageProps) {
   const currentSeries =
     activeSeries.find((series) => series.id === params.series) ?? activeSeries[0] ?? null;
   const episodes = currentSeries ? getCompletedEpisodes(currentSeries) : [];
+  const canContinue = currentSeries
+    ? currentSeries.stories.some((story) => story.status === "pending" || story.status === "generating")
+      || await hasEpisodeAccess(user.id, currentSeries.id)
+    : (await getSeriesCreationAccess(user.id)).allowed;
+
+  if (params.episode === "new" && !canContinue) redirect("/billing#plans");
 
   return (
     <main className={styles.page}>
@@ -123,8 +131,8 @@ export default async function SeriesPage({ searchParams }: SeriesPageProps) {
                     })}
                   </ol>
                 ) : null}
-                <Link href={`/series/${currentSeries.id}#new-episode`} className={styles.primary}>
-                  Новая серия
+                <Link href={canContinue ? `/series/${currentSeries.id}#new-episode` : "/billing#plans"} className={styles.primary}>
+                  {canContinue ? "Новая серия" : "Доступные тарифы"}
                 </Link>
               </div>
             </section>
@@ -133,7 +141,9 @@ export default async function SeriesPage({ searchParams }: SeriesPageProps) {
           <section className={styles.empty}>
             <h2>{completedSeries.length > 0 ? "Все сериалы завершены" : "Здесь появятся ваши сериалы"}</h2>
             <div>
-              <Link href="/series/new" className={styles.primary}>Создать сериал</Link>
+              <Link href={canContinue ? "/series/new" : "/billing#plans"} className={styles.primary}>
+                {canContinue ? "Создать сериал" : "Доступные тарифы"}
+              </Link>
               {completedSeries.length > 0 ? (
                 <Link href="/series?view=completed" className={styles.collectionLink}>Открыть коллекцию</Link>
               ) : null}

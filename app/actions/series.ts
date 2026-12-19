@@ -75,6 +75,9 @@ export async function createSeries(
   }
 
   const useStarterOffer = parsed.data.plannedEpisodes === 3 && access.starterOfferStatus === "ready";
+  if (!useStarterOffer && !access.allowsStandard && !access.allowsPremium) {
+    redirect("/billing#plans");
+  }
 
   const { child } = await findChildByUser(user.id, parsed.data.childId);
 

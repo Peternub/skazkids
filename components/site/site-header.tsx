@@ -35,7 +35,7 @@ export function SiteHeader() {
             <Link href="/series/new" className="header-create-link">
               Создать сериал
             </Link>
-            <Link href="/series" className="header-create-link">
+            <Link href="/series?episode=new" className="header-create-link">
               Новая серия
             </Link>
           </nav>
@@ -49,7 +49,7 @@ export function SiteHeader() {
         <Link href="/series/new" className="mobile-create-actions__link">
           Создать сериал
         </Link>
-        <Link href="/series" className="mobile-create-actions__link">
+        <Link href="/series?episode=new" className="mobile-create-actions__link">
           Новая серия
         </Link>
       </nav>

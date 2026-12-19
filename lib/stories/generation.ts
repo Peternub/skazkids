@@ -1,4 +1,5 @@
 import "server-only";
+import { hasEpisodeAccess } from "@/lib/payments/series-access";
 import { randomBytes } from "node:crypto";
 import { after } from "next/server";
 import { z } from "zod";
@@ -63,6 +64,10 @@ export async function scheduleStoryGeneration(userId: string, storyId: string) {
 
   if (existingStory.status === "completed") {
     return existingStory.series_id;
+  }
+
+  if (existingStory.status === "failed" && !(await hasEpisodeAccess(userId, existingStory.series_id))) {
+    throw new Error("EPISODE_PACK_EMPTY");
   }
 
   const claimed = await claimStoryGeneration(userId, storyId);
