@@ -243,6 +243,7 @@
 }
 
 .currentCopy > .primary {
+  align-self: center;
   margin-top: auto;
 }
 
