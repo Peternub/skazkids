@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import { sendContactRequest } from "@/app/actions/contact";
 import { PrivacyPolicyLink } from "@/components/legal/privacy-policy-link";
+import { contactSchema } from "@/lib/validators/contact";
 
 type ContactActionState = {
   error?: string;
@@ -38,15 +39,35 @@ export function ContactForm() {
     <form
       ref={formRef}
       action={formAction}
+      onSubmit={(event) => {
+        const form = event.currentTarget;
+        const result = contactSchema.safeParse(Object.fromEntries(new FormData(form)));
+        if (!result.success) {
+          const issue = result.error.issues[0];
+          if (issue.path[0] === "website") return;
+          event.preventDefault();
+          const field = form.elements.namedItem(String(issue.path[0]));
+          if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) {
+            field.setCustomValidity(issue.message);
+            field.reportValidity();
+            field.setCustomValidity("");
+          }
+        }
+      }}
       autoComplete="off"
       className="rounded-lg border border-[var(--border-soft)] bg-[var(--surface-card)] p-5 sm:p-8"
       style={{ boxShadow: "var(--glow-shadow)" }}
     >
+      <label hidden>
+        Оставьте это поле пустым
+        <input name="website" type="text" tabIndex={-1} autoComplete="off" />
+      </label>
       <div className="grid gap-4">
         <label className="block">
           <span className="mb-2 block text-sm text-[var(--text-soft)]">Имя</span>
           <input
             name="name"
+            maxLength={80}
             type="text"
             autoComplete="off"
             className="w-full rounded-lg border border-[var(--border-soft)] bg-[var(--surface-soft)] px-4 py-3 text-[var(--text-main)] outline-none transition focus:border-[var(--border-strong)]"
@@ -59,6 +80,9 @@ export function ContactForm() {
           </span>
           <input
             name="contact"
+            required
+            maxLength={254}
+            placeholder="Почта, телефон или @username в Telegram"
             type="text"
             autoComplete="off"
             className="w-full rounded-lg border border-[var(--border-soft)] bg-[var(--surface-soft)] px-4 py-3 text-[var(--text-main)] outline-none transition focus:border-[var(--border-strong)]"
@@ -69,6 +93,8 @@ export function ContactForm() {
           <span className="mb-2 block text-sm text-[var(--text-soft)]">Сообщение</span>
           <textarea
             name="message"
+            required
+            maxLength={3000}
             autoComplete="off"
             rows={6}
             className="w-full rounded-lg border border-[var(--border-soft)] bg-[var(--surface-soft)] px-4 py-3 text-[var(--text-main)] outline-none transition focus:border-[var(--border-strong)]"
@@ -82,7 +108,7 @@ export function ContactForm() {
       </div>
 
       {state?.error ? (
-        <p className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">
+        <p role="alert" className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">
           {state.error}
         </p>
       ) : null}

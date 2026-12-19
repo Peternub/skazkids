@@ -1,6 +1,8 @@
 "use server";
 
+import { headers } from "next/headers";
 import { sendContactMessageToTelegram } from "@/lib/telegram/contact";
+import { allowContactRequest } from "@/lib/validators/contact-limit";
 import { contactSchema } from "@/lib/validators/contact";
 
 type ContactActionState = {
@@ -15,13 +17,19 @@ export async function sendContactRequest(
   const parsed = contactSchema.safeParse({
     name: formData.get("name"),
     contact: formData.get("contact"),
-    message: formData.get("message")
+    message: formData.get("message"),
+    website: formData.get("website")
   });
 
   if (!parsed.success) {
     return {
       error: parsed.error.issues[0]?.message ?? "Проверьте введенные данные"
     };
+  }
+
+  const ip = (await headers()).get("x-real-ip") ?? "local";
+  if (!allowContactRequest(ip)) {
+    return { error: "Слишком много обращений. Повторите отправку через 10 минут." };
   }
 
   try {
