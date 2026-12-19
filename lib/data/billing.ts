@@ -28,8 +28,7 @@ export async function getBillingOverview(userId: string) {
   >(
     `
       select
-        case when subscription.status = 'active' and subscription.current_period_end <= now()
-          then 'expired' else subscription.status end as status,
+        subscription.status,
         subscription.renewal_method_id is not null as renewal_enabled,
         subscription.started_at,
         subscription.current_period_end,
@@ -56,6 +55,9 @@ export async function getBillingOverview(userId: string) {
       from public.subscriptions subscription
       join public.subscription_plans plan on plan.id = subscription.plan_id
       where subscription.user_id = $1
+        and subscription.status = 'active'
+        and plan.is_active
+        and (subscription.current_period_end is null or subscription.current_period_end > now())
       order by subscription.created_at desc
       limit 1
     `,

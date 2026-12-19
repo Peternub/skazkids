@@ -65,6 +65,8 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
     getEpisodePackBalances(user.id)
   ]);
   const plan = getPlan(subscription?.subscription_plans);
+  const hasBalance = balances.standard > 0 || balances.premium > 0;
+  const hasPlan = Boolean(subscription && plan) || hasBalance;
   const isUnlimited = plan ? plan.is_unlimited || plan.stories_limit <= 0 : false;
   const countLabel = seriesCountLabels[pluralRules.select(storiesUsed)] ?? seriesCountLabels.other;
 
@@ -75,11 +77,11 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
           <Link href="/dashboard" className={styles.back}>
             <span aria-hidden="true">←</span> Вернуться в дом
           </Link>
-          <h1>Мой тариф</h1>
+          <h1>{hasPlan ? "Мой тариф" : "Доступные тарифы"}</h1>
         </header>
 
         {showAccessNotice && <SeriesSubscriptionNotice />}
-        {params.notice === "renewal-off" && (
+        {subscription && params.notice === "renewal-off" && (
           <p role="status" className={styles.notice}>Автопродление отключено. Оплаченный доступ действует до конца текущего периода.</p>
         )}
 
@@ -146,9 +148,9 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
           </div>
         ) : null}
 
-        {(!subscription || balances.standard > 0 || balances.premium > 0) && (
+        {hasBalance && (
           <section className={`${styles.card} ${styles.empty} mt-5`} aria-labelledby="episode-pack-title">
-            <h2 id="episode-pack-title">Семейный баланс</h2>
+            <h2 id="episode-pack-title">Остаток купленных серий</h2>
             <p className={styles.description}>
               Обычные серии — <strong>{balances.standard.toLocaleString("ru-RU")}</strong>
               {" · "}Премиум-серии — <strong>{balances.premium.toLocaleString("ru-RU")}</strong>
@@ -157,8 +159,8 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
           </section>
         )}
 
-        <section id="plans" className={styles.plans} aria-labelledby="available-plans-title">
-          <h2 id="available-plans-title">Доступные тарифы</h2>
+        <section id="plans" className={hasPlan ? styles.plans : "scroll-mt-28"} aria-label="Доступные тарифы">
+          {hasPlan && <h2>Доступные тарифы</h2>}
           <PricingTabs variant="billing" />
         </section>
       </div>

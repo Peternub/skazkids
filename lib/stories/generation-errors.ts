@@ -10,7 +10,7 @@ export function getGenerationActionError(error: unknown) {
   const message = getErrorMessage(error);
 
   if (message.includes("EPISODE_PACK_EMPTY")) {
-    return "На семейном балансе закончились серии. Пополните его в разделе «Мой тариф».";
+    return "Серии закончились. Выберите пакет в разделе «Доступные тарифы».";
   }
 
   if (message.includes("GENERATION_ALREADY_RUNNING") || message === "GENERATION_IN_PROGRESS") {

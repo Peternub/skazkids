@@ -45,7 +45,7 @@ export default async function NewSeriesPage({ searchParams }: NewSeriesPageProps
         </p>
         {balances.standard > 0 || balances.premium > 0 ? (
           <p className="mt-4 text-sm text-[var(--text-soft)]">
-            Семейный баланс · обычные серии {balances.standard} · премиум-серии {balances.premium}
+            Остаток купленных серий · обычные серии {balances.standard} · премиум-серии {balances.premium}
           </p>
         ) : null}
         <div className="mt-6 sm:mt-8">
