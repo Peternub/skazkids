@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { PrivacyPolicyLink } from "@/components/legal/privacy-policy-link";
+import { EmailCodeInput } from "./email-code-input";
 
 type AuthActionState = {
   error?: string;
@@ -34,7 +35,7 @@ export function EmailCodeForm({ action, mode, email }: EmailCodeFormProps) {
       {mode !== "request" ? (
         <label className="block">
           <span className="mb-2 block font-medium text-[var(--text-main)]">Код из письма</span>
-          <input name="code" type="text" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required className={fieldClassName} />
+          <EmailCodeInput className={fieldClassName} />
         </label>
       ) : null}
       {mode === "update" ? (

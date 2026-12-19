@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { INVALID_CODE_MESSAGE } from "@/lib/auth/messages";
 
 const emailSchema = z.string().trim().toLowerCase().email("Введите корректный email");
 const passwordSchema = z
@@ -25,7 +26,7 @@ export const accountDetailsSchema = passwordResetRequestSchema.extend({
 
 export const signUpSchema = accountDetailsSchema.extend({ password: passwordSchema });
 
-export const verificationCodeSchema = z.string().trim().regex(/^\d{6}$/u, "Введите шесть цифр из письма");
+export const verificationCodeSchema = z.string().trim().regex(/^\d{6}$/u, INVALID_CODE_MESSAGE);
 
 export const emailCodeSchema = passwordResetRequestSchema.extend({ code: verificationCodeSchema });
 

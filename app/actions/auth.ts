@@ -5,6 +5,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getLocalAuthEnv, isAuthEmailEnabled, isAuthEnabled } from "@/lib/auth/config";
 import { getAuthReturnPath } from "@/lib/auth/return-path";
+import { INVALID_CODE_MESSAGE } from "@/lib/auth/messages";
 import {
   passwordResetRequestSchema,
   signInSchema,
@@ -27,7 +28,6 @@ const AUTH_EMAIL_UNAVAILABLE = "Почта временно недоступна
 const AUTH_RATE_LIMITED = "Слишком много попыток. Подождите несколько минут и попробуйте снова.";
 const CODE_EMAIL_COOKIE = "skazkids-code-email";
 const PASSWORD_CODE_PATH = "/auth/update-password";
-const INVALID_CODE_MESSAGE = "Код неверен или истёк. Проверьте код или запросите новый.";
 
 const authSteps = {
   login: { cookie: "skazkids-login-challenge", path: "/auth/login" },
@@ -114,7 +114,7 @@ async function handleEmailChallengeStep(kind: AuthFlow, formData: FormData, retu
   const id = browserCookies.get(cookie)?.value;
   if (!id) return { codeRequired: false, error: "Срок действия кода истёк. Запросите новый код." };
   const code = verificationCodeSchema.safeParse(formData.get("code"));
-  if (!code.success) return { codeRequired: true, error: code.error.issues[0]?.message ?? INVALID_CODE_MESSAGE };
+  if (!code.success) return { codeRequired: true, error: INVALID_CODE_MESSAGE };
 
   const result = await postAuth("/email-challenge/complete", { id, kind, code: code.data });
   if (result.status === 429) return { codeRequired: true, error: AUTH_RATE_LIMITED };

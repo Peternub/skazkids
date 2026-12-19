@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import type { AuthActionState } from "@/app/actions/auth";
 import { PrivacyPolicyLink } from "@/components/legal/privacy-policy-link";
+import { EmailCodeInput } from "./email-code-input";
 
 type AuthFormProps = {
   action: (
@@ -67,16 +68,7 @@ export function AuthForm({
             <input type="hidden" name="step" value="verify" />
             <label className="block">
               <span className="mb-3 block text-base font-medium text-[var(--text-main)]">Код из письма</span>
-              <input
-                className={inputClassName}
-                type="text"
-                name="code"
-                autoComplete="one-time-code"
-                inputMode="numeric"
-                pattern="[0-9]{6}"
-                maxLength={6}
-                required
-              />
+              <EmailCodeInput className={inputClassName} />
             </label>
           </>
         ) : (
