@@ -7,6 +7,7 @@ import { SiteHeader } from "@/components/site/site-header";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://skazkids.ru"),
   title: "SkazKIDS",
   description: "Персональные вечерние сериалы для детей, которые продолжаются одной кнопкой.",
   icons: {

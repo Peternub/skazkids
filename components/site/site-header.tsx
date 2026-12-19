@@ -4,7 +4,7 @@ import { BrandWordmark } from "@/components/site/brand-wordmark";
 
 const siteLinks = [
   { href: "/", label: "Главная" },
-  { href: "/pricing", label: "Цены" },
+  { href: "/pricing", label: "Тарифы" },
   { href: "/about", label: "О сервисе" },
   { href: "/#reviews", label: "Отзывы" },
   { href: "/#contact", label: "Связаться" }

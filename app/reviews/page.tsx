@@ -1,3 +1,9 @@
+export const metadata = {
+  title: "Отзывы о SkazKIDS",
+  description: "Родители и семейный психолог делятся впечатлениями о чтении персональных сказок перед сном.",
+  alternates: { canonical: "/reviews" }
+};
+
 const reviews = [
   {
     name: "Анна, мама сына 5 лет",

@@ -3,9 +3,10 @@ import { COOKIE_POLICY_URL, PRIVACY_POLICY_URL, PUBLIC_OFFER_URL } from "@/lib/c
 
 const productLinks = [
   { href: "/", label: "Главная" },
-  { href: "/#pricing", label: "Тарифы" },
-  { href: "/#reviews", label: "Отзывы" },
-  { href: "/#contact", label: "Связаться" }
+  { href: "/pricing", label: "Тарифы" },
+  { href: "/about", label: "О сервисе" },
+  { href: "/reviews", label: "Отзывы" },
+  { href: "/contact", label: "Контакты" }
 ];
 
 const appLinks = [

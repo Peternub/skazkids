@@ -1,5 +1,11 @@
 import { ContactForm } from "@/components/site/contact-form";
 
+export const metadata = {
+  title: "Контакты SkazKIDS",
+  description: "Напишите команде SkazKIDS по вопросам регистрации, создания сказок, оплаты или сотрудничества.",
+  alternates: { canonical: "/contact" }
+};
+
 export default function ContactPage() {
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col px-4 py-6 sm:px-10 sm:py-10">

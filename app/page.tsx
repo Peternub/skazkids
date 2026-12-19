@@ -1,6 +1,13 @@
+import type { Metadata } from "next";
 import { ContactForm } from "@/components/site/contact-form";
 import { LandingImage } from "@/components/site/landing-image";
 import { PricingTabs } from "@/components/site/pricing-tabs";
+
+export const metadata: Metadata = {
+  title: "Сказки на ночь, где ваш ребёнок — главный герой | SkazKIDS",
+  description: "Создайте сказку с именем ребёнка и его любимыми героями. Каждый вечер продолжайте приключение одной кнопкой. Одна серия — около пяти минут чтения.",
+  alternates: { canonical: "/" }
+};
 
 const heroArtwork = {
   desktop: "/landing/hero-desktop.optimized.webp",
@@ -75,7 +82,7 @@ export default function HomePage() {
           </h1>
           <p className="landing-hero__description">
             <span aria-hidden="true">—</span>
-            сервис персональных вечерних сериалов для детей, которые продолжаются одной кнопкой
+            сказки на ночь, где ваш ребёнок — главный герой. Каждый вечер продолжайте историю одной кнопкой
           </p>
         </div>
         <span className="landing-scroll-hint" aria-hidden="true">Листайте вниз</span>
