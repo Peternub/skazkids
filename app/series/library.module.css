@@ -300,7 +300,14 @@
   text-underline-offset: 0.2em;
 }
 
-.empty .primary {
+.empty > .primary {
+  min-height: 2.55rem;
+  padding-inline: 0.9rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.empty > div > .primary {
   margin-right: 0.6rem;
 }
 
