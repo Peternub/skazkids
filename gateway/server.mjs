@@ -112,7 +112,7 @@ export function createGatewayHandler(options = {}) {
   const providerCode = env.AI_PROVIDER_CODE || "openai";
   const openAiBaseUrl = (env.OPENAI_BASE_URL || "https://api.openai.com/v1").replace(/\/$/, "");
   const allowedModels = new Set(
-    (env.OPENAI_MODELS || "gpt-5.6-terra")
+    (env.OPENAI_MODELS || "gpt-6.1-terra,gpt-6.2-sol")
       .split(",")
       .map((model) => model.trim())
       .filter(Boolean)

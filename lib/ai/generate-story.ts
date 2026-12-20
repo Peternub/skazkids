@@ -116,7 +116,7 @@ function preparePseudonymizedInput(params: GenerateStoryParams) {
 }
 
 export async function generateStory(params: GenerateStoryParams): Promise<GeneratedStory> {
-  const model = params.modelCode || process.env.OPENAI_MODEL || "gpt-5.6-terra";
+  const model = params.modelCode || process.env.OPENAI_MODEL || "gpt-6.1-terra";
   const prepared = preparePseudonymizedInput(params);
   const prompt = buildSeriesPrompt({
     child: prepared.child,

@@ -104,7 +104,7 @@ const retiredPlans = [
 export function getFeaturedPlans(model: MagicPlanModel) {
   const isPremium = model === "premium";
   const quality = isPremium ? "premium" : "standard";
-  return [
+  const plans = [
     existingPlans[0],
     episodePackage(`series-${quality}-10`, 10, isPremium ? 199 : 139, model),
     episodePackage(`series-${quality}-30`, 30, isPremium ? 399 : 299, model),
@@ -119,6 +119,10 @@ export function getFeaturedPlans(model: MagicPlanModel) {
       highlight: false
     }
   ] satisfies MagicPlan[];
+  return plans.map((plan): MagicPlan => {
+    const modelName = plan.code === "starter-series-3" || isPremium ? "GPT-6.2 Sol" : "GPT-6.1 Terra";
+    return { ...plan, description: plan.description + " Модель — " + modelName + "." };
+  });
 }
 
 const offeredPlans = [...getFeaturedPlans("plus"), ...getFeaturedPlans("premium").slice(1)];

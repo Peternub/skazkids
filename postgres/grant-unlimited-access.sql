@@ -29,7 +29,7 @@ begin
     'personal-unlimited-' || target_account.id::text,
     'Персональный безлимит',
     'Бессрочный доступ к созданию сериалов и серий без оплаты и автосписаний.',
-    0, 0, true, 'once', true, 'gpt-5.6-terra'
+    0, 0, true, 'once', true, 'gpt-6.1-terra'
   ) on conflict (code) do update set
     is_active = true,
     is_unlimited = true,

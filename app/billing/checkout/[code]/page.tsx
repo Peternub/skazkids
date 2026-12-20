@@ -27,7 +27,7 @@ export default async function CheckoutPage({ params }: { params: Promise<{ code:
   return (
     <PaymentPanel title={plan.model === "premium" ? `${plan.name} · Премиум` : plan.name} guest={!user}>
       <p className={styles.description}>
-        {isStarter ? "Персональная сказка, в которой ваш ребёнок — главный герой." : plan.description}
+        {plan.description}
       </p>
       <p className={styles.feature}>
         <span className={styles.book} aria-hidden="true" />
