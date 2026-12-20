@@ -1,12 +1,15 @@
 import Link from "next/link";
 import { SignOutButton } from "@/components/auth/sign-out-button";
+import { StarterOfferSummary } from "@/components/billing/starter-offer-summary";
 import { isAuthEmailEnabled } from "@/lib/auth/config";
 import { requireUser } from "@/lib/auth/server";
+import { getPaidStarterOffer } from "@/lib/data/billing";
 
 export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
-  await requireUser();
+  const user = await requireUser();
+  const starterOffer = await getPaidStarterOffer(user.id);
 
   return (
     <main className="dashboard-room-page">
@@ -21,6 +24,12 @@ export default async function DashboardPage() {
           </Link>
         ) : null}
       </header>
+
+      {starterOffer && (
+        <div className="mx-auto mb-4 max-w-[88rem]">
+          <StarterOfferSummary offer={starterOffer} />
+        </div>
+      )}
 
       <section className="dashboard-room" aria-label="Разделы личного кабинета">
         <div className="dashboard-room__window" aria-hidden="true"><span /></div>

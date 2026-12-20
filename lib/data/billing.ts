@@ -105,6 +105,27 @@ export async function getStarterOfferRecord(userId: string) {
   return result.rows[0] ?? null;
 }
 
+export async function getPaidStarterOffer(userId: string) {
+  const { rows } = await queryDatabase<{
+    seriesId: string | null;
+    status: "paid" | "used";
+    remaining: number;
+  }>(
+    `select s.id as "seriesId", o.status,
+            case
+              when o.status = 'paid' then $2::integer
+              when s.id is not null then greatest(s.planned_episodes - o.completed_episodes, 0)
+              else 0
+            end as remaining
+     from public.starter_offer_orders o
+     left join public.story_series s
+       on s.id = o.series_id and s.user_id = o.user_id and s.planned_episodes = $2
+     where o.user_id = $1 and o.paid_at is not null and o.status in ('paid', 'used')`,
+    [userId, STARTER_OFFER.episodes]
+  );
+  return rows[0] ?? null;
+}
+
 export async function requestStarterOfferRecord(userId: string) {
   const result = await queryDatabase<{ status: string; created: boolean }>(
     `

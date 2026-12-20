@@ -2,11 +2,13 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { cancelAutoRenewal } from "@/app/actions/checkout";
 import { SeriesSubscriptionNotice } from "@/components/billing/series-subscription-notice";
+import { StarterOfferSummary } from "@/components/billing/starter-offer-summary";
 import { PricingTabs } from "@/components/site/pricing-tabs";
 import { SERIES_CREATION_NOTICE } from "@/lib/billing/series-access";
 import {
   getBillingOverview,
   getEpisodePackBalances,
+  getPaidStarterOffer,
   type SubscriptionPlanPreview
 } from "@/lib/data/billing";
 import { requireUser } from "@/lib/auth/server";
@@ -60,13 +62,14 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
     redirect("/series/new");
   }
 
-  const [{ subscription, storiesUsed }, balances] = await Promise.all([
+  const [{ subscription, storiesUsed }, balances, starterOffer] = await Promise.all([
     getBillingOverview(user.id),
-    getEpisodePackBalances(user.id)
+    getEpisodePackBalances(user.id),
+    getPaidStarterOffer(user.id)
   ]);
   const plan = getPlan(subscription?.subscription_plans);
   const hasBalance = balances.standard > 0 || balances.premium > 0;
-  const hasPlan = Boolean(subscription && plan) || hasBalance;
+  const hasPlan = Boolean(subscription && plan) || hasBalance || starterOffer !== null;
   const isUnlimited = plan ? plan.is_unlimited || plan.stories_limit <= 0 : false;
   const countLabel = seriesCountLabels[pluralRules.select(storiesUsed)] ?? seriesCountLabels.other;
 
@@ -77,7 +80,7 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
           <Link href="/dashboard" className={styles.back}>
             <span aria-hidden="true">←</span> Вернуться в дом
           </Link>
-          <h1>{hasPlan ? "Мой тариф" : "Доступные тарифы"}</h1>
+          <h1>{subscription && plan ? "Мой тариф" : hasPlan ? "Тарифы и пакеты" : "Доступные тарифы"}</h1>
         </header>
 
         {showAccessNotice && <SeriesSubscriptionNotice />}
@@ -147,6 +150,12 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
             </section>
           </div>
         ) : null}
+
+        {starterOffer && (
+          <div className="mt-5">
+            <StarterOfferSummary offer={starterOffer} />
+          </div>
+        )}
 
         {hasBalance && (
           <section className={`${styles.card} ${styles.empty} mt-5`} aria-labelledby="episode-pack-title">
