@@ -39,10 +39,9 @@ const existingPlans: MagicPlan[] = [
     priceMonthly: 555,
     model: "plus",
     subtitle: "Без ограничений",
-    description: "Создавайте сколько угодно серий с обычной моделью генерации.",
+    description: "Создавайте сколько угодно обычных серий.",
     features: [
       "Неограниченное количество серий",
-      'Модель генерации "Plus"',
       "Все профили детей и сериалы в одном кабинете"
     ],
     tone: "standard"
@@ -54,10 +53,9 @@ const existingPlans: MagicPlan[] = [
     priceMonthly: 888,
     model: "premium",
     subtitle: "Максимальное качество",
-    description: "Создавайте сколько угодно серий с премиальной моделью генерации.",
+    description: "Создавайте сколько угодно премиум-серий.",
     features: [
       "Неограниченное количество премиум-серий",
-      'Модель генерации "Premium"',
       "Более глубокий сюжет и проработка персонажей"
     ],
     tone: "premium",
@@ -85,7 +83,7 @@ function episodePackage(code: string, count: number, price: number, model: Magic
     model,
     subtitle: model === "premium" ? "Премиум-генерация" : "Пакет серий",
     description: model === "premium"
-      ? "Серии с премиальной моделью генерации для любого профиля ребёнка."
+      ? "Премиум-серии для любого профиля ребёнка с общего баланса."
       : "Создавайте текстовые серии для любого детского профиля с общего баланса.",
     features: [`${name} на семейный баланс`, "Разовый платёж"],
     tone: "standard",
@@ -104,7 +102,7 @@ const retiredPlans = [
 export function getFeaturedPlans(model: MagicPlanModel) {
   const isPremium = model === "premium";
   const quality = isPremium ? "premium" : "standard";
-  const plans = [
+  return [
     existingPlans[0],
     episodePackage(`series-${quality}-10`, 10, isPremium ? 199 : 139, model),
     episodePackage(`series-${quality}-30`, 30, isPremium ? 399 : 299, model),
@@ -114,15 +112,11 @@ export function getFeaturedPlans(model: MagicPlanModel) {
       name: "Безлимит",
       priceMonthly: isPremium ? 666 : 399,
       subtitle: isPremium ? "Премиум-генерация" : "На месяц",
-      features: ["Неограниченное количество серий", isPremium ? "Премиальная модель генерации" : "Для всех профилей детей"],
+      features: ["Неограниченное количество серий", "Для всех профилей детей"],
       tone: "premium",
       highlight: false
     }
   ] satisfies MagicPlan[];
-  return plans.map((plan): MagicPlan => {
-    const modelName = plan.code === "starter-series-3" || isPremium ? "GPT-6.2 Sol" : "GPT-6.1 Terra";
-    return { ...plan, description: plan.description + " Модель — " + modelName + "." };
-  });
 }
 
 const offeredPlans = [...getFeaturedPlans("plus"), ...getFeaturedPlans("premium").slice(1)];
