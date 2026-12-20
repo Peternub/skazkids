@@ -7,6 +7,7 @@ import {
   resumeStoryGeneration
 } from "@/app/actions/episode-generation";
 import { GenerationRecovery } from "@/components/stories/generation-recovery";
+import { SeriesDeleteButton } from "@/components/stories/series-delete-button";
 import { SeriesEpisodeForm } from "@/components/stories/series-episode-form";
 import { findSeriesDetailsByUser } from "@/lib/data/series";
 import { hasEpisodeAccess } from "@/lib/payments/series-access";
@@ -64,6 +65,7 @@ export default async function SeriesDetailsPage({ params }: SeriesDetailsPagePro
               <progress aria-label="Прогресс сериала" value={Math.min(episodesCount, plannedEpisodes)} max={plannedEpisodes} />
             </div>
             {premise ? <p className={styles.premise}>{premise}</p> : null}
+            <div className="mt-4"><SeriesDeleteButton seriesId={series.id} label={series.title} /></div>
           </div>
         </header>
 
@@ -137,6 +139,13 @@ export default async function SeriesDetailsPage({ params }: SeriesDetailsPagePro
                       ) : (
                         <div className={styles.row}>{content}</div>
                       )}
+                      <div className="mt-1 flex justify-end">
+                        <SeriesDeleteButton
+                          seriesId={series.id}
+                          episodeId={episode.id}
+                          label={episode.title ?? `Серия ${episode.episode_number ?? index + 1}`}
+                        />
+                      </div>
                     </li>
                   );
                 })}

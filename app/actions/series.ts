@@ -1,11 +1,13 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { ensureUserProfile } from "@/lib/account/ensure-profile";
 import { SERIES_CREATION_REDIRECT } from "@/lib/billing/series-access";
 import { findChildByUser } from "@/lib/data/children";
 import { createSeriesWithFirstEpisode } from "@/lib/data/generation";
+import { deleteSeriesContent } from "@/lib/data/series";
 import { addSeriesEpisodePlan } from "@/lib/stories/series-plan";
 import { scheduleStoryGeneration } from "@/lib/stories/generation";
 import { getGenerationActionError } from "@/lib/stories/generation-errors";
@@ -15,6 +17,33 @@ import { getSeriesCreationAccess } from "@/lib/payments/series-access";
 type SeriesActionState = {
   error?: string;
 };
+
+export async function deleteSeriesOrEpisode(
+  seriesId: string,
+  episodeId: string | undefined,
+  _prevState: SeriesActionState
+): Promise<SeriesActionState> {
+  const user = await requireUser();
+  const uuid = z.string().uuid();
+  if (!uuid.safeParse(seriesId).success || (episodeId !== undefined && !uuid.safeParse(episodeId).success)) {
+    return { error: "Не удалось определить сериал или серию." };
+  }
+
+  try {
+    const result = await deleteSeriesContent(user.id, seriesId, episodeId);
+    if (result === "missing") return { error: "Сериал или серия уже удалены либо недоступны." };
+    if (result === "generating") return { error: "Дождитесь завершения создания другой серии." };
+  } catch (error) {
+    console.error("Ошибка удаления сериала или серии", error);
+    return { error: "Не удалось удалить. Попробуйте ещё раз." };
+  }
+
+  revalidatePath("/dashboard");
+  revalidatePath("/stories");
+  revalidatePath("/series");
+  revalidatePath(`/series/${seriesId}`);
+  redirect(episodeId ? `/series/${seriesId}` : "/series");
+}
 
 const seriesSchema = z.object({
   childId: z.string().uuid("Выберите ребенка"),

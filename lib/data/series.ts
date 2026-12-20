@@ -1,6 +1,6 @@
 import "server-only";
 
-import { queryDatabase } from "@/lib/db/client";
+import { getDatabasePool, queryDatabase } from "@/lib/db/client";
 import type { ChildRecord } from "@/lib/types/database";
 
 export type SeriesEpisodePreview = {
@@ -117,4 +117,86 @@ export async function findSeriesDetailsByUser(userId: string, seriesId: string) 
     series: seriesResult.rows[0] ?? null,
     episodes: episodesResult.rows
   };
+}
+
+export async function deleteSeriesContent(userId: string, seriesId: string, episodeId?: string) {
+  const client = await getDatabasePool().connect();
+
+  try {
+    await client.query("begin");
+    // Используем ту же блокировку, что и при резервировании новой серии.
+    await client.query("select pg_advisory_xact_lock(hashtextextended($1::uuid::text, 0))", [userId]);
+
+    // Генерация блокирует сначала запись эпизода, затем родительский сериал.
+    const { rows: episodes } = await client.query<{
+      id: string;
+      episode_number: number;
+      status: string;
+    }>(
+      `select id, episode_number, status from public.stories
+       where user_id = $1 and series_id = $2 order by episode_number for update`,
+      [userId, seriesId]
+    );
+    const { rowCount } = await client.query(
+      "select id from public.story_series where user_id = $1 and id = $2 for update",
+      [userId, seriesId]
+    );
+    const episode = episodes.find((item) => item.id === episodeId);
+
+    if (!rowCount || (episodeId && !episode)) {
+      await client.query("rollback");
+      return "missing";
+    }
+
+    if (!episode) {
+      await client.query("delete from public.story_series where user_id = $1 and id = $2", [userId, seriesId]);
+    } else {
+      const remaining = episodes.filter((item) => item.id !== episode.id);
+      if (remaining.some((item) => item.status === "generating")) {
+        await client.query("rollback");
+        return "generating";
+      }
+
+      await client.query("delete from public.stories where user_id = $1 and series_id = $2 and id = $3", [
+        userId, seriesId, episode.id
+      ]);
+      for (const [index, item] of remaining.entries()) {
+        const number = index + 1;
+        if (item.episode_number !== number) {
+          await client.query("update public.stories set episode_number = $2 where id = $1", [item.id, number]);
+        }
+      }
+
+      await client.query(
+        `update public.story_series
+         set status = case
+               when exists (select 1 from public.stories where series_id = $2 and status = 'pending') then 'pending'
+               when exists (select 1 from public.stories where series_id = $2 and status = 'failed') then 'failed'
+               else 'active'
+             end,
+             last_error = case when $3 then null else last_error end,
+             generation_started_at = null,
+             series_memory = case when $4 then jsonb_build_object(
+               'characters', '[]'::jsonb,
+               'facts', '[]'::jsonb,
+               'open_threads', '[]'::jsonb,
+               'episode_summaries', coalesce(
+                 (select jsonb_agg(left(summary, 250) order by episode_number)
+                  from public.stories where series_id = $2 and status = 'completed' and summary is not null),
+                 '[]'::jsonb
+               )
+             ) else series_memory end
+         where user_id = $1 and id = $2`,
+        [userId, seriesId, episode.status !== "completed", episode.status === "completed"]
+      );
+    }
+
+    await client.query("commit");
+    return "deleted";
+  } catch (error) {
+    await client.query("rollback");
+    throw error;
+  } finally {
+    client.release();
+  }
 }

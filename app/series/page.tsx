@@ -134,6 +134,9 @@ export default async function SeriesPage({ searchParams }: SeriesPageProps) {
                 <Link href={canContinue ? `/series/${currentSeries.id}#new-episode` : "/billing#plans"} className={styles.primary}>
                   {canContinue ? "Новая серия" : "Доступные тарифы"}
                 </Link>
+                <Link href={`/series/${currentSeries.id}`} className="mt-3 block w-fit text-sm underline underline-offset-4">
+                  Открыть сериал
+                </Link>
               </div>
             </section>
           </>
