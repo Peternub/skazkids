@@ -80,7 +80,7 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
           <Link href="/dashboard" className={styles.back}>
             <span aria-hidden="true">←</span> Вернуться в дом
           </Link>
-          <h1>{subscription && plan ? "Мой тариф" : hasPlan ? "Тарифы и пакеты" : "Доступные тарифы"}</h1>
+          <h1>{(subscription && plan) || starterOffer ? "Мой тариф" : hasBalance ? "Тарифы и пакеты" : "Доступные тарифы"}</h1>
         </header>
 
         {showAccessNotice && <SeriesSubscriptionNotice />}
@@ -152,8 +152,8 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
         ) : null}
 
         {starterOffer && (
-          <div className="mt-5">
-            <StarterOfferSummary offer={starterOffer} />
+          <div className={subscription && plan ? "mt-5" : undefined}>
+            <StarterOfferSummary offer={starterOffer} paidDate={dateFormat.format(new Date(starterOffer.paidAt))} />
           </div>
         )}
 

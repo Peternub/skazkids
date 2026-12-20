@@ -109,9 +109,11 @@ export async function getPaidStarterOffer(userId: string) {
   const { rows } = await queryDatabase<{
     seriesId: string | null;
     status: "paid" | "used";
+    priceRub: number;
+    paidAt: string;
     remaining: number;
   }>(
-    `select s.id as "seriesId", o.status,
+    `select s.id as "seriesId", o.status, o.price_rub as "priceRub", o.paid_at as "paidAt",
             case
               when o.status = 'paid' then $2::integer
               when s.id is not null then greatest(s.planned_episodes - o.completed_episodes, 0)
