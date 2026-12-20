@@ -21,6 +21,7 @@ type SeriesActionState = {
 export async function deleteSeriesOrEpisode(
   seriesId: string,
   episodeId: string | undefined,
+  fromLibrary: boolean,
   _prevState: SeriesActionState
 ): Promise<SeriesActionState> {
   const user = await requireUser();
@@ -42,6 +43,7 @@ export async function deleteSeriesOrEpisode(
   revalidatePath("/stories");
   revalidatePath("/series");
   revalidatePath(`/series/${seriesId}`);
+  if (episodeId && fromLibrary) redirect(`/series?series=${seriesId}`);
   redirect(episodeId ? `/series/${seriesId}` : "/series");
 }
 

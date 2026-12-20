@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSeriesCreationAccess, hasEpisodeAccess } from "@/lib/payments/series-access";
 import { SeriesTree } from "@/components/stories/series-tree";
+import { SeriesDeleteButton } from "@/components/stories/series-delete-button";
 import { listSeriesByUser, type SeriesPreview } from "@/lib/data/series";
 import { requireUser } from "@/lib/auth/server";
 import styles from "./library.module.css";
@@ -110,7 +111,15 @@ export default async function SeriesPage({ searchParams }: SeriesPageProps) {
               />
               <div className={styles.currentCopy}>
                 <header className={styles.currentHeading}>
-                  <p className={styles.eyebrow}>Текущий сериал</p>
+                  <div className={styles.currentHeadingTop}>
+                    <p className={styles.eyebrow}>Текущий сериал</p>
+                    <SeriesDeleteButton
+                      fromLibrary
+                      className={styles.deleteButton}
+                      seriesId={currentSeries.id}
+                      label={currentSeries.title}
+                    />
+                  </div>
                   <h2 id="current-series-title">{currentSeries.title}</h2>
                   <p className={styles.progress}>{episodes.length} из {getPlannedEpisodes(currentSeries)} серий</p>
                 </header>
@@ -120,12 +129,18 @@ export default async function SeriesPage({ searchParams }: SeriesPageProps) {
                     {episodes.map((episode, index) => {
                       const number = episode.episode_number ?? index + 1;
                       return (
-                        <li key={episode.id}>
-                          <Link href={`/stories/${episode.id}`} prefetch={false} className={styles.episode}>
+                        <li key={episode.id} className={styles.episode}>
+                          <Link href={`/stories/${episode.id}`} prefetch={false} className={styles.episodeLink}>
                             <span className={styles.episodeNumber}>{number}</span>
                             <span>{episode.title ?? `Серия ${number}`}</span>
-                            <span className={styles.chevron} aria-hidden="true" />
                           </Link>
+                          <SeriesDeleteButton
+                            fromLibrary
+                            className={styles.deleteButton}
+                            seriesId={currentSeries.id}
+                            episodeId={episode.id}
+                            label={episode.title ?? `Серия ${number}`}
+                          />
                         </li>
                       );
                     })}
@@ -133,9 +148,6 @@ export default async function SeriesPage({ searchParams }: SeriesPageProps) {
                 ) : null}
                 <Link href={canContinue ? `/series/${currentSeries.id}#new-episode` : "/billing#plans"} className={styles.primary}>
                   {canContinue ? "Новая серия" : "Доступные тарифы"}
-                </Link>
-                <Link href={`/series/${currentSeries.id}`} className="mt-3 block w-fit text-sm underline underline-offset-4">
-                  Открыть сериал
                 </Link>
               </div>
             </section>
