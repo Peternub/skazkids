@@ -1,0 +1,10 @@
+[Unit]
+Description=Отправка уведомлений SkazKIDS каждую минуту
+
+[Timer]
+OnCalendar=minutely
+AccuracySec=5s
+Persistent=true
+
+[Install]
+WantedBy=timers.target

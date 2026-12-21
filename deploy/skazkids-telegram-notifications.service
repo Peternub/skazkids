@@ -1,0 +1,18 @@
+[Unit]
+Description=Уведомления SkazKIDS о покупках и профилях
+After=network-online.target postgresql.service
+
+[Service]
+Type=oneshot
+User=skazkids
+Group=skazkids
+WorkingDirectory=/opt/skazkids
+EnvironmentFile=/etc/skazkids/app.env
+EnvironmentFile=/etc/skazkids/database.env
+EnvironmentFile=/etc/skazkids/ai-gateway.env
+ExecStart=/usr/local/bin/bun deploy/send-telegram-notifications.mjs
+TimeoutStartSec=90
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
