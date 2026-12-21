@@ -3706,3 +3706,32 @@ header img {
 @media (prefers-reduced-motion: reduce) {
   .billing-plan-pointer svg { animation: none; }
 }
+.slow-loading-hint {
+  visibility: hidden;
+  animation: show-slow-loading-hint 0s 5s forwards;
+  color: var(--text-soft);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+#initial-load-hint {
+  position: fixed;
+  z-index: 60;
+  inset-inline: 1rem;
+  bottom: 1rem;
+  width: fit-content;
+  max-width: min(30rem, calc(100% - 2rem));
+  margin-inline: auto;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.75rem;
+  background: var(--surface-primary);
+}
+
+body:has(main[role="status"] .slow-loading-hint) #initial-load-hint {
+  display: none;
+}
+
+@keyframes show-slow-loading-hint {
+  to { visibility: visible; }
+}

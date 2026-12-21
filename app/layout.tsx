@@ -4,6 +4,7 @@ import { CursorMagic } from "@/components/site/cursor-magic";
 import { ScrollReveal } from "@/components/site/scroll-reveal";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
+import { SlowLoadingHint } from "@/components/site/slow-loading-hint";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -23,6 +24,7 @@ export default function RootLayout({
   return (
     <html lang="ru" data-theme="dark">
       <body>
+        <SlowLoadingHint initial />
         <CursorMagic />
         <ScrollReveal />
         <div className="min-h-screen">
