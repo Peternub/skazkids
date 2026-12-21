@@ -1,10 +1,11 @@
 import { Client } from "pg";
+import { parseAnalyticsConfig } from "../analytics/config.ts";
 import { getMagicPlan } from "../lib/config/pricing.ts";
 import { getDatabaseConfig } from "../lib/db/config.ts";
 import { getTelegramRequest } from "../lib/telegram/api.ts";
 
-async function telegram(method, body) {
-  const { url, headers } = getTelegramRequest(process.env.TELEGRAM_BOT_TOKEN.trim(), method);
+async function telegram(token, method, body) {
+  const { url, headers } = getTelegramRequest(token, method);
   const response = await fetch(url, {
     method: "POST",
     headers,
@@ -30,8 +31,9 @@ function notificationText(event) {
 
 const db = new Client({ ...getDatabaseConfig(), connectionTimeoutMillis: 5000 });
 try {
-  const chatId = process.env.TELEGRAM_CHAT_ID?.trim();
-  if (!process.env.TELEGRAM_BOT_TOKEN?.trim() || !chatId) throw new Error("Получатель Telegram не настроен");
+  const { telegramBotToken, reportChatIds } = parseAnalyticsConfig();
+  if (reportChatIds.length !== 1) throw new Error("Для уведомлений нужен один чат отчётов");
+  const [chatId] = reportChatIds;
   await db.connect();
   let botChecked = false;
   for (let count = 0; count < 10; count += 1) {
@@ -44,11 +46,11 @@ try {
       break;
     }
     if (!botChecked) {
-      const bot = await telegram("getMe", {});
-      if (bot.username?.toLowerCase() !== "magicstory17bot") throw new Error("Настроен другой Telegram-бот");
+      const bot = await telegram(telegramBotToken, "getMe", {});
+      if (bot.username?.toLowerCase() !== "skazkidsanaliticsbot") throw new Error("Настроен другой Telegram-бот");
       botChecked = true;
     }
-    await telegram("sendMessage", { chat_id: chatId, text: notificationText(event) });
+    await telegram(telegramBotToken, "sendMessage", { chat_id: chatId, text: notificationText(event), protect_content: true });
     await db.query("delete from public.telegram_notifications where id = $1", [event.id]);
     await db.query("commit");
   }
